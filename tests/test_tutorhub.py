@@ -32,6 +32,7 @@ def clean_db():
     db.transactions.drop()
     db.idempotency.drop()
     db.referrals.drop()
+    db.otps.drop()
 
 def test_user_registration_and_login(client):
     # Register student
@@ -128,35 +129,32 @@ def test_wallet_and_booking_deductions_and_refunds():
     # Assert correct wallet restoration
     assert student.wallet["points"] == 100
 
-def test_admin_and_ngo_registration(client):
-    # 1. Register Admin Directly
+def test_admin_registration_restriction_and_auto_generation(client):
+    # 1. Direct registration as admin is prohibited
     admin_resp = client.post("/auth/register", data={
-        "username": "admin1",
-        "email": "admin1@tutor.com",
+        "username": "unauthorizedadmin",
+        "email": "unauth@tutor.com",
         "password": "passwordadmin",
         "role": "admin",
-        "name": "Admin One",
+        "name": "Hacker Admin",
         "phone": "9998887776"
     }, follow_redirects=True)
-    assert b"Registration successful" in admin_resp.data
+    assert b"Direct administrator registration is prohibited." in admin_resp.data
 
-    # 2. Register NGO Partner Directly
-    ngo_resp = client.post("/auth/register", data={
-        "username": "ngo1",
-        "email": "ngo1@tutor.com",
-        "password": "passwordngo",
-        "role": "ngo_partner",
-        "name": "NGO Foundation",
-        "phone": "5556667778"
-    }, follow_redirects=True)
-    assert b"Registration successful" in ngo_resp.data
+    # 2. Hardcoded admin is auto-initialized on login/register view visit
+    client.get("/auth/login")
+    db = get_db()
+    admin_in_db = db.users.find_one({"role": "admin"})
+    assert admin_in_db is not None
+    assert admin_in_db["email"] == "admin@tutorhub.com"
+    assert admin_in_db["username"] == "admin"
 
-    # Test NGO Login Redirect
+    # 3. Can successfully log in as hardcoded admin
     login_resp = client.post("/auth/login", data={
-        "email": "ngo1@tutor.com",
-        "password": "passwordngo"
+        "email": "admin@tutorhub.com",
+        "password": "AdminPass123!"
     }, follow_redirects=True)
-    assert b"ngo_partner" in login_resp.data or b"NGO Portal" in login_resp.data
+    assert b"Admin Panel" in login_resp.data
 
 def test_referral_live_sync_and_dashboard(client):
     # Register NGO
@@ -213,3 +211,70 @@ def test_idempotency_safeguard_state():
     state2 = Idempotency.check_and_set("req_123", user_id, "book_class")
     assert state2 is not None
     assert state2.get("processed") is True
+
+def test_forgot_and_reset_password_flow(client):
+    # 1. Create a user
+    User.create_user("student_reset", "reset@test.com", "originalpass", "student", "Reset Student", "123")
+
+    # 2. Forgot password request
+    forgot_resp = client.post("/auth/forgot-password", data={
+        "email": "reset@test.com"
+    }, follow_redirects=True)
+    assert b"A secure 6-digit One-Time Password (OTP)" in forgot_resp.data
+
+    # Fetch OTP from db
+    db = get_db()
+    otp_record = db.otps.find_one({"email": "reset@test.com"})
+    assert otp_record is not None
+    otp_code = otp_record["otp"]
+
+    # 3. Reset password using valid OTP
+    reset_resp = client.post("/auth/reset-password", data={
+        "email": "reset@test.com",
+        "otp": otp_code,
+        "password": "newpassword123",
+        "confirm_password": "newpassword123"
+    }, follow_redirects=True)
+    assert b"Your password has been successfully reset." in reset_resp.data
+
+    # 4. Confirm we can login with the new password
+    login_resp = client.post("/auth/login", data={
+        "email": "reset@test.com",
+        "password": "newpassword123"
+    }, follow_redirects=True)
+    assert b"student" in login_resp.data or b"Dashboard" in login_resp.data
+
+def test_change_password_on_profile_page(client):
+    # Create user
+    User.create_user("student_change", "change@test.com", "currentpass", "student", "Change Student", "123")
+
+    # Log in
+    client.post("/auth/login", data={
+        "email": "change@test.com",
+        "password": "currentpass"
+    })
+
+    # Submit change password POST
+    change_resp = client.post("/auth/change-password", data={
+        "old_password": "currentpass",
+        "new_password": "newsecurepass",
+        "confirm_password": "newsecurepass"
+    }, follow_redirects=True)
+    assert b"Your password has been successfully updated." in change_resp.data
+
+    # Log out
+    client.get("/auth/logout")
+
+    # Attempt to login with old password (should fail)
+    failed_login = client.post("/auth/login", data={
+        "email": "change@test.com",
+        "password": "currentpass"
+    }, follow_redirects=True)
+    assert b"Invalid email/username or password." in failed_login.data
+
+    # Login with new password (should succeed)
+    success_login = client.post("/auth/login", data={
+        "email": "change@test.com",
+        "password": "newsecurepass"
+    }, follow_redirects=True)
+    assert b"student" in success_login.data
