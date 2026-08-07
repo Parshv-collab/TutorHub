@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+
+{% block title %}All Users - TutorHub{% endblock %}
+
+{% block content %}
+<div class="dashboard-header">
+    <div>
+        <h1>Platform Registered Users</h1>
+        <p style="color: var(--text-secondary);">Direct access directory of active accounts registered under TutorHub</p>
+    </div>
+</div>
+
+<div class="glass-card">
+    <div class="table-responsive">
+        <table class="custom-table" style="margin-top: 0;">
+            <thead>
+                <tr>
+                    <th>Joined</th>
+                    <th>User ID</th>
+                    <th>Username</th>
+                    <th>Email Address</th>
+                    <th>Role</th>
+                    <th>Points Wallet</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                    <tr>
+                        <td>{{ u.created_at }}</td>
+                        <td><code style="font-family: monospace;">{{ u.id }}</code></td>
+                        <td><strong>{{ u.username }}</strong></td>
+                        <td>{{ u.email }}</td>
+                        <td>
+                            <span style="background-color: var(--border-color); font-size: 0.75rem; font-weight: 700; padding: 0.2rem 0.5rem; border-radius: 8px; text-transform: uppercase;">
+                                {{ u.role }}
+                            </span>
+                        </td>
+                        <td><strong>{{ u.wallet.points }} pts</strong></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

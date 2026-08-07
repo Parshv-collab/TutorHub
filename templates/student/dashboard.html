@@ -1,0 +1,158 @@
+{% extends 'base.html' %}
+
+{% block title %}Student Dashboard - TutorHub{% endblock %}
+
+{% block content %}
+<div class="dashboard-header animate-fade-in">
+    <div>
+        <p class="badge badge-primary"><i class="fa-solid fa-graduation-cap"></i> STUDENT DASHBOARD</p>
+        <h1 style="margin-top: 0.5rem; font-size: 2.25rem;">{{ greeting_text }}</h1>
+        <p style="color: var(--text-secondary); margin-top: 0.25rem;">Empower your education with premium 1-on-1 and group sessions.</p>
+    </div>
+    <div style="display: flex; gap: 0.75rem;">
+        <a href="{{ url_for('student.my_bookings') }}" class="btn-secondary">
+            <i class="fa-solid fa-calendar-check text-primary"></i> My Bookings
+        </a>
+        <a href="{{ url_for('payment.buy_points') }}" class="btn-primary" onclick="triggerParticles(event)">
+            <i class="fa-solid fa-plus"></i> Buy Points
+        </a>
+    </div>
+</div>
+
+<!-- Gamified Level Progress Bar -->
+<div class="level-tracker animate-fade-in">
+    <div class="level-header">
+        <div>
+            <span style="font-size: 1.15rem; color: var(--text-primary);"><i class="fa-solid fa-award text-accent"></i> Level {{ current_level }} Student</span>
+            <span style="font-size: 0.85rem; color: var(--text-secondary); margin-left: 0.5rem;">(Active Learner)</span>
+        </div>
+        <div style="color: var(--primary-color); font-weight: 700;">
+            {% if points_away > 0 %}
+                You're {{ points_away }} points away from Level {{ next_level }}!
+            {% else %}
+                Max Level reached! 🚀
+            {% endif %}
+        </div>
+    </div>
+    <div class="progress-bar-container">
+        <div class="progress-bar-fill" style="width: {{ progress_percent }}%;"></div>
+    </div>
+</div>
+
+<!-- Wallet and Stats segment -->
+<div style="display: grid; grid-template-columns: 1fr 2fr; gap: 1.5rem; margin-bottom: 2.5rem;" class="responsive-dashboard-grid">
+    <div class="metric-card" style="flex-direction: column; align-items: flex-start; justify-content: center; min-height: 150px;">
+        <p style="color: var(--text-secondary); font-size: 0.85rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">Wallet Balance</p>
+        <h2 style="font-size: 2.75rem; font-weight: 800; color: var(--primary-color); line-height: 1.1; margin: 0.25rem 0;">
+            {{ current_user.wallet.points }} <span style="font-size: 1rem; color: var(--text-secondary); font-weight: 500;">pts</span>
+        </h2>
+        <a href="{{ url_for('payment.buy_points') }}" style="font-size: 0.85rem; font-weight: 700; text-decoration: underline;"><i class="fa-solid fa-credit-card"></i> Top-up points</a>
+    </div>
+
+    <div class="metric-card" style="font-size: 0.9rem; line-height: 1.7; justify-content: space-between; align-items: center;">
+        <div>
+            <h4 style="font-size: 1.1rem; margin-bottom: 0.5rem; color: var(--text-primary);"><i class="fa-solid fa-circle-info text-secondary"></i> Point Valuation System</h4>
+            <ul style="list-style: none; padding-left: 0; color: var(--text-secondary);">
+                <li><i class="fa-solid fa-circle-dot text-primary" style="font-size: 0.65rem;"></i> <strong>1 point</strong> = ₹10 exchange value</li>
+                <li><i class="fa-solid fa-circle-dot text-primary" style="font-size: 0.65rem;"></i> <strong>1-on-1 Session</strong>: 10 points (₹100)</li>
+                <li><i class="fa-solid fa-circle-dot text-primary" style="font-size: 0.65rem;"></i> <strong>Group Session</strong>: 5 points (₹50)</li>
+            </ul>
+        </div>
+        <div class="empty-state-img" style="font-size: 3rem; color: var(--border-color); padding-right: 1.5rem;">
+            <i class="fa-solid fa-wallet"></i>
+        </div>
+    </div>
+</div>
+
+<!-- Class Recommendations -->
+{% if recommendations %}
+<div class="animate-fade-in" style="margin-bottom: 3rem;">
+    <h2 style="font-size: 1.6rem; margin-bottom: 1.25rem;"><i class="fa-solid fa-wand-magic-sparkles text-accent"></i> Recommended For You</h2>
+    <div class="grid-container" style="grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));">
+        {% for cls in recommendations %}
+        <div class="glass-card" style="padding: 1.75rem; border: 1.5px solid var(--accent-color); position: relative; display: flex; flex-direction: column; justify-content: space-between;">
+            <div style="position: absolute; top: 0.75rem; right: 1rem;" class="badge badge-warning">
+                <i class="fa-solid fa-sparkles"></i> Recommended
+            </div>
+            <div>
+                <p style="color: var(--primary-color); font-weight: 700; font-size: 0.8rem; text-transform: uppercase; margin-bottom: 0.5rem;">{{ cls.rec_reason }}</p>
+                <h3 style="font-size: 1.25rem; margin-bottom: 0.25rem;">{{ cls.subject }} Coaching</h3>
+                <p style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 1rem;">Taught by: <strong>{{ cls.teacher_name }}</strong></p>
+
+                <div class="class-info-item"><i class="fa-regular fa-calendar"></i> <span>{{ cls.date }}</span></div>
+                <div class="class-info-item"><i class="fa-regular fa-clock"></i> <span>{{ cls.time }}</span></div>
+                <div class="class-info-item"><i class="fa-solid fa-ticket"></i> <span>Requires: <strong>{{ cls.points_required }} points</strong></span></div>
+            </div>
+            <div style="margin-top: 1.5rem; display: flex; justify-content: space-between; align-items: center;">
+                <span style="font-size: 0.85rem; color: var(--text-secondary); font-weight: 600;"><i class="fa-solid fa-user-group"></i> {{ cls.current_students }} enrolled</span>
+                <a href="{{ url_for('student.book_class', class_id=cls.id) }}" class="btn-primary" style="padding: 0.5rem 1.25rem; font-size: 0.85rem;">
+                    Book Session <i class="fa-solid fa-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Available Classes Section -->
+<h2 style="font-size: 1.75rem; margin-bottom: 1.25rem;" id="all-sessions"><i class="fa-solid fa-magnifying-glass text-primary"></i> Browse Available Sessions</h2>
+
+{% if available_classes %}
+    <div class="grid-container">
+        {% for cls in available_classes %}
+            <div class="glass-card class-card animate-fade-in">
+                <div>
+                    <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 1rem;">
+                        <span class="badge badge-primary">
+                            {{ cls.class_type }}
+                        </span>
+                        <span style="color: var(--text-secondary); font-size: 0.85rem; font-weight: 600;">
+                            Board: <strong>{{ cls.board }}</strong>
+                        </span>
+                    </div>
+
+                    <h3 style="font-size: 1.4rem; margin-bottom: 0.25rem;">{{ cls.subject }} Class</h3>
+                    <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1.25rem;">
+                        Tutor: <strong>{{ cls.teacher_name }}</strong>
+                        <span style="color: var(--accent-color); margin-left: 0.5rem;"><i class="fa-solid fa-star"></i> {{ cls.teacher_rating }}</span>
+                    </p>
+
+                    <div class="class-info-item">
+                        <i class="fa-regular fa-calendar" style="color: var(--primary-color);"></i> <span>{{ cls.date }}</span>
+                    </div>
+                    <div class="class-info-item">
+                        <i class="fa-regular fa-clock" style="color: var(--primary-color);"></i> <span>{{ cls.time }}</span>
+                    </div>
+                    <div class="class-info-item">
+                        <i class="fa-solid fa-users" style="color: var(--primary-color);"></i> <span>{{ cls.current_students }} / {{ cls.max_students }} registered</span>
+                    </div>
+                </div>
+
+                <div class="class-footer">
+                    <div>
+                        <span class="class-price">{{ cls.points_required }}</span> <span style="font-size: 0.85rem; color: var(--text-secondary); font-weight: 600;">pts</span>
+                    </div>
+                    <a href="{{ url_for('student.book_class', class_id=cls.id) }}" class="btn-primary">
+                        Book Now <i class="fa-solid fa-chevron-right"></i>
+                    </a>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="glass-card" style="text-align: center; padding: 4.5rem 2rem;">
+        <i class="fa-solid fa-calendar-xmark text-secondary" style="font-size: 4rem; margin-bottom: 1.5rem; opacity: 0.4;"></i>
+        <h3 style="font-size: 1.5rem;">No Sessions Available Right Now</h3>
+        <p style="color: var(--text-secondary); margin-top: 0.5rem; max-width: 500px; margin-left: auto; margin-right: auto;">Our expert teachers are scheduling new lessons daily. Please check back later or contact support to request a topic.</p>
+    </div>
+{% endif %}
+
+<style>
+@media (max-width: 768px) {
+    .responsive-dashboard-grid {
+        grid-template-columns: 1fr !important;
+    }
+}
+</style>
+{% endblock %}

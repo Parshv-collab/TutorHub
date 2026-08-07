@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+
+{% block title %}Register - TutorHub{% endblock %}
+
+{% block content %}
+<div class="auth-page-wrapper">
+    <div class="auth-container glass-card animate-fade-in">
+        <div class="auth-header">
+            <h1 style="font-size: 1.85rem; font-weight: 700;"><i class="fa-solid fa-graduation-cap text-primary"></i> TutorHub</h1>
+            <h2 style="font-size: 1.4rem; margin-top: 0.5rem; font-weight: 600;">Join TutorHub</h2>
+            <p style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 0.25rem;">Premium 1-on-1 tutoring at your fingertips</p>
+        </div>
+
+        <form method="POST" action="{{ url_for('auth.register') }}" style="margin-top: 1.5rem;">
+            <div class="form-group">
+                <label for="name">Full Name</label>
+                <input type="text" id="name" name="name" class="form-control" placeholder="Jane Doe" required>
+            </div>
+
+            <div class="form-group">
+                <label for="username">Username</label>
+                <input type="text" id="username" name="username" class="form-control" placeholder="jane_doe" required>
+            </div>
+
+            <div class="form-group">
+                <label for="email">Email Address</label>
+                <input type="email" id="email" name="email" class="form-control" placeholder="jane@example.com" required>
+            </div>
+
+            <div class="form-group">
+                <label for="phone">Phone Number</label>
+                <input type="tel" id="phone" name="phone" class="form-control" placeholder="9876543210">
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" class="form-control" placeholder="Minimum 6 characters" required minlength="6">
+            </div>
+
+            <div class="form-group">
+                <label for="role">I want to register as a</label>
+                <select id="role" name="role" class="form-control" onchange="toggleBoardSelect()">
+                    <option value="student">Student</option>
+                    <option value="teacher">Teacher</option>
+                    <option value="admin">Admin</option>
+                    <option value="ngo_partner">NGO Partner</option>
+                </select>
+            </div>
+
+            <div class="form-group" id="board-form-group">
+                <label for="board">Board Affiliation</label>
+                <select id="board" name="board" class="form-control">
+                    <option value="CBSE">CBSE</option>
+                    <option value="ICSE">ICSE</option>
+                    <option value="State">State</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+
+            <button type="submit" class="btn-primary" style="width: 100%; justify-content: center; margin-top: 1.25rem; font-size: 1rem; padding: 0.8rem;">
+                Sign Up <i class="fa-solid fa-user-plus"></i>
+            </button>
+        </form>
+
+        <div style="text-align: center; margin-top: 1.5rem;">
+            <span style="color: var(--text-secondary); font-size: 0.9rem;">Already have an account? </span>
+            <a href="{{ url_for('auth.login') }}" style="font-weight: 600; text-decoration: none;">Sign In</a>
+        </div>
+    </div>
+</div>
+
+<script>
+function toggleBoardSelect() {
+    const roleSelect = document.getElementById("role");
+    const boardGroup = document.getElementById("board-form-group");
+    if (roleSelect.value === "student") {
+        boardGroup.style.display = "block";
+    } else {
+        boardGroup.style.display = "none";
+    }
+}
+// Run toggleBoardSelect on page load to ensure proper initial state
+document.addEventListener("DOMContentLoaded", toggleBoardSelect);
+</script>
+{% endblock %}

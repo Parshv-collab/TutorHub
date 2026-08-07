@@ -1,0 +1,258 @@
+from flask import Blueprint, render_template, redirect, url_for, request, flash, current_app
+from flask_login import login_required, current_user
+from bson import ObjectId
+import datetime
+from models import get_db
+from models.class_model import ClassModel
+from models.booking import Booking
+from models.transaction import Transaction
+from models.user import User
+from models.teacher import Teacher
+from models.idempotency import Idempotency
+from services.idempotency import generate_request_id
+from services.calendar import sync_booking_to_google_calendar
+from utils.validators import validate_class_timing
+
+student_bp = Blueprint("student", __name__)
+
+@student_bp.route("/dashboard")
+@login_required
+def dashboard():
+    if current_user.role != "student":
+        return redirect(url_for("auth.dashboard_redirect"))
+
+    db = get_db()
+
+    # 1. Mood-Based Greeting
+    now_hour = datetime.datetime.now().hour
+    if 5 <= now_hour < 12:
+        greeting_text = f"Good morning, {current_user.profile.get('name') or current_user.username} ☀️"
+    elif 12 <= now_hour < 17:
+        greeting_text = f"Good afternoon, {current_user.profile.get('name') or current_user.username} 🌤️"
+    elif 17 <= now_hour < 21:
+        greeting_text = f"Good evening, {current_user.profile.get('name') or current_user.username} 🌙"
+    else:
+        greeting_text = f"Late night studying, {current_user.profile.get('name') or current_user.username} 🌟"
+
+    # 2. Gamified Level Progress
+    pts = current_user.wallet.get("points", 0)
+    if pts < 50:
+        current_level = 1
+        next_level = 2
+        points_needed = 50
+        points_away = 50 - pts
+        progress_percent = (pts / 50) * 100
+    elif pts < 150:
+        current_level = 2
+        next_level = 3
+        points_needed = 150
+        points_away = 150 - pts
+        progress_percent = ((pts - 50) / 100) * 100
+    else:
+        current_level = 3
+        next_level = 4
+        points_needed = 300
+        points_away = max(0, 300 - pts)
+        progress_percent = min(100, ((pts - 150) / 150) * 100)
+
+    # 3. View available classes
+    classes_cursor = db.classes.find({"status": "available"})
+    available_classes = []
+    for cls in classes_cursor:
+        teacher = Teacher.get_by_id(cls["teacher_id"])
+        if teacher:
+            teacher_user = User.get_by_id(teacher.user_id)
+            cls["teacher_name"] = teacher_user.profile["name"] if teacher_user else "Teacher"
+            cls["teacher_rating"] = teacher.rating if hasattr(teacher, 'rating') else 4.9
+        else:
+            cls["teacher_name"] = "Teacher"
+            cls["teacher_rating"] = 4.9
+        cls["id"] = str(cls["_id"])
+        available_classes.append(cls)
+
+    # 4. Class Recommendations based on previous bookings
+    # Fetch student's booked classes to find active subjects/teachers
+    previous_bookings = list(db.bookings.find({"student_id": ObjectId(current_user.id), "status": "confirmed"}))
+    booked_subjects = set()
+    booked_teachers = set()
+
+    for b in previous_bookings:
+        cls_info = db.classes.find_one({"_id": b["class_id"]})
+        if cls_info:
+            booked_subjects.add(cls_info.get("subject", "Math"))
+            booked_teachers.add(cls_info.get("teacher_id"))
+
+    recommendations = []
+    # If student has booked classes, recommend other classes with the same subject or same teacher
+    for ac in available_classes:
+        is_rec = False
+        rec_reason = ""
+        if ac.get("subject") in booked_subjects:
+            is_rec = True
+            rec_reason = f"Based on your interest in {ac.get('subject')}"
+        elif ac.get("teacher_id") in booked_teachers:
+            is_rec = True
+            rec_reason = "From a teacher you booked before"
+        elif not booked_subjects:
+            # Fallback recommendation for new users
+            is_rec = True
+            rec_reason = "Popular choice among top students"
+
+        if is_rec and len(recommendations) < 3:
+            ac_copy = dict(ac)
+            ac_copy["rec_reason"] = rec_reason
+            recommendations.append(ac_copy)
+
+    return render_template(
+        "student/dashboard.html",
+        available_classes=available_classes,
+        recommendations=recommendations,
+        greeting_text=greeting_text,
+        current_level=current_level,
+        next_level=next_level,
+        points_away=points_away,
+        progress_percent=progress_percent,
+        current_user=current_user
+    )
+
+@student_bp.route("/book/<class_id>", methods=["GET", "POST"])
+@login_required
+def book_class(class_id):
+    if current_user.role != "student":
+        return redirect(url_for("auth.dashboard_redirect"))
+
+    cls = ClassModel.get_by_id(class_id)
+    if not cls:
+        flash("Class not found.", "danger")
+        return redirect(url_for("student.dashboard"))
+
+    # Get teacher name
+    teacher = Teacher.get_by_id(cls.teacher_id)
+    teacher_user = User.get_by_id(teacher.user_id) if teacher else None
+    teacher_name = teacher_user.profile["name"] if teacher_user else "Teacher"
+
+    if request.method == "POST":
+        query = request.form.get("query", "").strip()
+        photo_url = request.form.get("photo_url", "").strip()
+        request_id = request.form.get("request_id", "").strip()
+
+        if not query:
+            flash("Please enter a query or topic description.", "danger")
+            return render_template("student/book_class.html", cls=cls, teacher_name=teacher_name, request_id=request_id or generate_request_id())
+
+        # Prevent double-booking / idempotency check
+        if request_id:
+            dup_response = Idempotency.check_and_set(request_id, current_user.id, "book_class")
+            if dup_response and dup_response.get("processed"):
+                flash("This booking request was already processed.", "info")
+                return redirect(url_for("student.my_bookings"))
+
+        # Class timing validation (5:00 AM to 12:00 PM only)
+        # timing input format validation
+        if not validate_class_timing(cls.time):
+            flash("Classes can only be booked between 5:00 AM and 12:00 PM.", "danger")
+            return redirect(url_for("student.dashboard"))
+
+        # Check wallet balance
+        required_points = cls.points_required
+        student_user = User.get_by_id(current_user.id)
+        if student_user.wallet.get("points", 0) < required_points:
+            flash("Insufficient wallet points. Please buy points to proceed.", "danger")
+            return redirect(url_for("student.buy_points"))
+
+        # Check if student is already booked for this class
+        db = get_db()
+        existing_booking = db.bookings.find_one({
+            "class_id": ObjectId(class_id),
+            "student_id": ObjectId(current_user.id),
+            "status": "confirmed"
+        })
+        if existing_booking:
+            flash("You have already booked this class.", "warning")
+            return redirect(url_for("student.my_bookings"))
+
+        # Deduct points from student's wallet
+        student_user.update_wallet(-required_points)
+
+        # Log transaction for point deduction
+        Transaction.create_transaction(
+            user_id=student_user.id,
+            type_str="class_booking",
+            points=-required_points,
+            amount=0,
+            status="success"
+        )
+
+        # Increment current student count and set query/photo
+        cls.increment_student_count(query=query, photo_url=photo_url)
+
+        # Create booking
+        booking = Booking.create_booking(
+            class_id=cls.id,
+            student_id=student_user.id,
+            teacher_id=cls.teacher_id,
+            points_used=required_points
+        )
+
+        # Idempotency response store
+        if request_id:
+            Idempotency.check_and_set(request_id, current_user.id, "book_class", response_data={"booking_id": booking.id})
+
+        # Sync Google Calendar if Teacher is connected
+        try:
+            sync_booking_to_google_calendar(booking, cls, student_user, teacher_user)
+        except Exception as e:
+            # Silently log errors for external API sync but let booking succeed
+            print(f"Google Calendar Sync Error: {e}")
+
+        # Trigger SocketIO notification if applicable
+        try:
+            from app import socketio
+            socketio.emit("notification", {
+                "message": f"New booking: Student {student_user.profile['name']} booked your {cls.class_type} class."
+            }, room=str(teacher_user.id) if teacher_user else None)
+        except Exception:
+            pass
+
+        flash("Class booked successfully! Added to your schedule.", "success")
+        return redirect(url_for("student.my_bookings", success="true"))
+
+    return render_template("student/book_class.html", cls=cls, teacher_name=teacher_name, request_id=generate_request_id())
+
+@student_bp.route("/my-bookings")
+@login_required
+def my_bookings():
+    if current_user.role != "student":
+        return redirect(url_for("auth.dashboard_redirect"))
+
+    db = get_db()
+    # Find bookings
+    bookings_cursor = db.bookings.find({"student_id": ObjectId(current_user.id)}).sort("created_at", -1)
+    bookings_list = []
+    for bk in bookings_cursor:
+        cls_data = db.classes.find_one({"_id": bk["class_id"]})
+        if cls_data:
+            bk["class_date"] = cls_data["date"]
+            bk["class_time"] = cls_data["time"]
+            bk["class_type"] = cls_data.get("class_type", "1-on-1")
+            bk["subject"] = cls_data.get("subject", "Math")
+            bk["class_status"] = cls_data.get("status", "available")
+
+            teacher = Teacher.get_by_id(cls_data["teacher_id"])
+            if teacher:
+                teacher_user = User.get_by_id(teacher.user_id)
+                bk["teacher_name"] = teacher_user.profile["name"] if teacher_user else "Teacher"
+            else:
+                bk["teacher_name"] = "Teacher"
+        else:
+            bk["class_date"] = "Unknown"
+            bk["class_time"] = "Unknown"
+            bk["class_type"] = "1-on-1"
+            bk["subject"] = "Math"
+            bk["class_status"] = "cancelled"
+            bk["teacher_name"] = "Teacher"
+
+        bk["id"] = str(bk["_id"])
+        bookings_list.append(bk)
+
+    return render_template("student/my_bookings.html", bookings=bookings_list)

@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+
+{% block title %}Sign In - TutorHub{% endblock %}
+
+{% block content %}
+<div class="auth-page-wrapper">
+    <div class="auth-container glass-card animate-fade-in">
+        <div class="auth-header">
+            <h1 style="font-size: 1.85rem; font-weight: 700;"><i class="fa-solid fa-graduation-cap text-primary"></i> TutorHub</h1>
+            <h2 style="font-size: 1.4rem; margin-top: 0.5rem; font-weight: 600;">Welcome Back</h2>
+            <p style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 0.25rem;">Please enter your details to sign in</p>
+        </div>
+
+        <form method="POST" action="{{ url_for('auth.login') }}" style="margin-top: 1.5rem;">
+            <div class="form-group">
+                <label for="email">Username or Email</label>
+                <input type="text" id="email" name="email" class="form-control" placeholder="student_1 or student@email.com" required>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" class="form-control" placeholder="••••••••" required>
+            </div>
+
+            <button type="submit" class="btn-primary" style="width: 100%; justify-content: center; margin-top: 1.25rem; font-size: 1rem; padding: 0.8rem;">
+                Sign In <i class="fa-solid fa-arrow-right-to-bracket"></i>
+            </button>
+        </form>
+
+        <div style="text-align: center; margin-top: 1.5rem;">
+            <span style="color: var(--text-secondary); font-size: 0.9rem;">New to TutorHub? </span>
+            <a href="{{ url_for('auth.register') }}" style="font-weight: 600; text-decoration: none;">Create an account</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

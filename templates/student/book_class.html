@@ -1,0 +1,137 @@
+{% extends 'base.html' %}
+
+{% block title %}Book Class - TutorHub{% endblock %}
+
+{% block content %}
+<div class="auth-container glass-card" style="max-width: 650px; margin: 2rem auto;" class="animate-fade-in">
+    <div class="auth-header">
+        <p class="badge badge-primary"><i class="fa-solid fa-calendar-plus"></i> STEP-BY-STEP BOOKING</p>
+        <h1 style="margin-top: 0.5rem; font-size: 1.85rem;">Secure Your Session</h1>
+        <p style="color: var(--text-secondary);">Confirm scheduling for your personalized coaching class</p>
+    </div>
+
+    <!-- Step indicator bar -->
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; position: relative;">
+        <div style="flex: 1; text-align: center; border-bottom: 3px solid var(--primary-color); padding-bottom: 0.5rem; font-weight: 700; color: var(--primary-color);">
+            1. Describe Query
+        </div>
+        <div style="flex: 1; text-align: center; border-bottom: 3px solid var(--border-color); padding-bottom: 0.5rem; font-weight: 600; color: var(--text-secondary);" id="step-2-indicator">
+            2. Double-Check & Confirm
+        </div>
+    </div>
+
+    <!-- Google Calendar style scheduling summary -->
+    <div style="background-color: var(--bg-primary); border: 1px solid var(--border-color); padding: 1.5rem; border-radius: var(--border-radius-md); margin-bottom: 2rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; text-align: center;">
+        <div style="border-right: 1px solid var(--border-color);">
+            <p style="font-size: 0.8rem; color: var(--text-secondary); font-weight: 700; text-transform: uppercase;">Class Date</p>
+            <p style="font-weight: 700; font-size: 1.05rem; margin-top: 0.25rem;"><i class="fa-regular fa-calendar-days text-primary"></i> {{ cls.date }}</p>
+        </div>
+        <div style="border-right: 1px solid var(--border-color);">
+            <p style="font-size: 0.8rem; color: var(--text-secondary); font-weight: 700; text-transform: uppercase;">Class Time</p>
+            <p style="font-weight: 700; font-size: 1.05rem; margin-top: 0.25rem;"><i class="fa-regular fa-clock text-primary"></i> {{ cls.time }}</p>
+        </div>
+        <div>
+            <p style="font-size: 0.8rem; color: var(--text-secondary); font-weight: 700; text-transform: uppercase;">Deduction</p>
+            <p style="font-weight: 800; font-size: 1.1rem; color: var(--secondary-color); margin-top: 0.25rem;"><i class="fa-solid fa-coins"></i> {{ cls.points_required }} pts</p>
+        </div>
+    </div>
+
+    <div style="background-color: var(--bg-secondary); padding: 1rem; border-radius: var(--border-radius-md); border-left: 4px solid var(--primary-color); margin-bottom: 1.5rem; font-size: 0.9rem;">
+        <span style="font-weight: 700;">Subject:</span> {{ cls.subject }} |
+        <span style="font-weight: 700; margin-left: 0.5rem;">Tutor:</span> {{ teacher_name }} |
+        <span style="font-weight: 700; margin-left: 0.5rem;">Type:</span> {{ cls.class_type }}
+    </div>
+
+    <form id="booking-form" method="POST" action="{{ url_for('student.book_class', class_id=cls.id) }}">
+        <!-- Idempotency key to prevent double booking -->
+        <input type="hidden" name="request_id" value="{{ request_id }}">
+
+        <div class="form-group">
+            <label for="query">What do you want to learn? (Describe your queries/topics) *</label>
+            <textarea id="query" name="query" class="form-control" rows="4" placeholder="E.g., I need help understanding algebra word problems, specifically equations with multiple variables." required></textarea>
+        </div>
+
+        <div class="form-group">
+            <label for="photo_url">Reference Image/Screenshot URL (Optional)</label>
+            <input type="url" id="photo_url" name="photo_url" class="form-control" placeholder="https://example.com/question-screenshot.png">
+        </div>
+
+        <div style="margin-top: 2rem; display: flex; gap: 1rem;">
+            <a href="{{ url_for('student.dashboard') }}" class="btn-secondary" style="flex: 1; justify-content: center; text-align: center;">
+                Cancel
+            </a>
+            <button type="button" class="btn-primary" style="flex: 2; justify-content: center;" onclick="showConfirmModal()">
+                Proceed to Confirm <i class="fa-solid fa-chevron-right"></i>
+            </button>
+        </div>
+
+        <!-- Confirmation Modal -->
+        <div id="bookingConfirmModal" class="modal">
+            <div class="modal-content glass-card" style="max-width: 500px; text-align: center;">
+                <span class="close-modal" onclick="closeConfirmModal()">&times;</span>
+                <div style="font-size: 3.5rem; color: var(--primary-color); margin-bottom: 1rem;">
+                    <i class="fa-solid fa-clipboard-question"></i>
+                </div>
+                <h2 style="font-size: 1.6rem; margin-bottom: 0.5rem;">Confirm Point Deduction</h2>
+                <p style="color: var(--text-secondary); margin-bottom: 1.5rem; font-size: 0.95rem;">
+                    You are booking a <strong>{{ cls.subject }} {{ cls.class_type }} Class</strong>.
+                    This will deduct <strong>{{ cls.points_required }} points</strong> from your wallet.
+                </p>
+
+                <div style="background-color: var(--bg-primary); padding: 1rem; border-radius: var(--border-radius-md); text-align: left; margin-bottom: 1.5rem; font-size: 0.85rem; border: 1px dashed var(--border-color);">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 0.4rem;">
+                        <span>Current Wallet Balance:</span>
+                        <strong>{{ current_user.wallet.points }} pts</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 0.4rem; color: var(--danger-color);">
+                        <span>This Booking Cost:</span>
+                        <strong>-{{ cls.points_required }} pts</strong>
+                    </div>
+                    <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 0.5rem 0;">
+                    <div style="display: flex; justify-content: space-between; font-weight: 700; color: var(--secondary-color);">
+                        <span>Projected Balance:</span>
+                        <span>{{ current_user.wallet.points - cls.points_required }} pts</span>
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 1rem;">
+                    <button type="button" class="btn-secondary" style="flex: 1; justify-content: center;" onclick="closeConfirmModal()">
+                        Modify Details
+                    </button>
+                    <button type="submit" class="btn-primary" style="flex: 1.5; justify-content: center; background-color: var(--secondary-color); box-shadow: 0 4px 12px rgba(52, 168, 83, 0.25);" onclick="triggerParticles(event)">
+                        Confirm & Deduct <i class="fa-solid fa-check"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<script>
+function showConfirmModal() {
+    const queryInput = document.getElementById("query");
+    if (!queryInput.value.trim()) {
+        queryInput.reportValidity();
+        return;
+    }
+
+    // Update step indicator status
+    document.getElementById("step-2-indicator").style.color = "var(--primary-color)";
+    document.getElementById("step-2-indicator").style.borderBottomColor = "var(--primary-color)";
+
+    const modal = document.getElementById("bookingConfirmModal");
+    modal.style.display = "flex";
+    setTimeout(() => modal.classList.add("active"), 10);
+}
+
+function closeConfirmModal() {
+    const modal = document.getElementById("bookingConfirmModal");
+    modal.classList.remove("active");
+    setTimeout(() => {
+        modal.style.display = "none";
+        document.getElementById("step-2-indicator").style.color = "var(--text-secondary)";
+        document.getElementById("step-2-indicator").style.borderBottomColor = "var(--border-color)";
+    }, 300);
+}
+</script>
+{% endblock %}

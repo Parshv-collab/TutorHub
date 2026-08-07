@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+
+{% block title %}Teacher Dashboard - TutorHub{% endblock %}
+
+{% block content %}
+<div class="dashboard-header animate-fade-in">
+    <div>
+        <p class="badge badge-success"><i class="fa-solid fa-chalkboard-user"></i> INSTRUCTOR CONSOLE</p>
+        <h1 style="margin-top: 0.5rem; font-size: 2.25rem;">Welcome back, {{ current_user.profile.name or current_user.username }} 🎓</h1>
+        <p style="color: var(--text-secondary); margin-top: 0.25rem;">Manage schedules, create interactive sessions, and track your point earnings easily.</p>
+    </div>
+    <div>
+        <a href="{{ url_for('teacher.manage_classes') }}" class="btn-primary" style="background-color: var(--secondary-color); box-shadow: 0 4px 12px rgba(52, 168, 83, 0.25);">
+            <i class="fa-solid fa-calendar-plus"></i> Create New Class
+        </a>
+    </div>
+</div>
+
+<div class="dashboard-metrics animate-fade-in">
+    <!-- Card 1: Earnings with animated counter -->
+    <div class="metric-card" style="flex-direction: column; align-items: flex-start; justify-content: space-between; min-height: 180px;">
+        <p style="color: var(--text-secondary); font-size: 0.85rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">Points Accumulated</p>
+        <h2 style="font-size: 2.75rem; font-weight: 800; color: var(--secondary-color); line-height: 1.1; margin: 0.25rem 0;">
+            <span class="animate-counter" data-target="{{ teacher.earnings.total_points }}">{{ teacher.earnings.total_points }}</span> <span style="font-size: 1.2rem; color: var(--text-secondary); font-weight: 500;">pts</span>
+        </h2>
+        <a href="{{ url_for('teacher.earnings') }}" style="font-size: 0.85rem; font-weight: 700; text-decoration: underline; color: var(--secondary-color);"><i class="fa-solid fa-receipt"></i> View Earnings Statement</a>
+    </div>
+
+    <!-- Card 2: Verification Status -->
+    <div class="metric-card" style="flex-direction: column; align-items: flex-start; justify-content: space-between; min-height: 180px;">
+        <p style="color: var(--text-secondary); font-size: 0.85rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">Verification Status</p>
+        <div style="margin-top: 0.5rem; width: 100%;">
+            {% if teacher.is_verified %}
+                <span class="badge badge-success" style="font-size: 0.9rem; padding: 0.5rem 1rem;"><i class="fa-solid fa-circle-check"></i> Account Verified</span>
+                <p style="color: var(--text-secondary); font-size: 0.8rem; margin-top: 0.6rem;">You are authorized to publish classes and claim points.</p>
+            {% else %}
+                <span class="badge badge-warning" style="font-size: 0.9rem; padding: 0.5rem 1rem;"><i class="fa-solid fa-circle-notch fa-spin"></i> Pending Approval</span>
+                <p style="color: var(--text-secondary); font-size: 0.8rem; margin-top: 0.6rem;">An admin is reviewing your profile credentials.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Card 3: Google Calendar Integration -->
+    <div class="metric-card" style="flex-direction: column; align-items: flex-start; justify-content: space-between; min-height: 180px;">
+        <p style="color: var(--text-secondary); font-size: 0.85rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">Calendar Integration</p>
+        <div style="margin-top: 0.5rem; width: 100%;">
+            {% if current_user.google_tokens %}
+                <span class="badge badge-primary" style="font-size: 0.9rem; padding: 0.5rem 1rem;"><i class="fa-brands fa-google"></i> Google Synced</span>
+                <p style="color: var(--text-secondary); font-size: 0.8rem; margin-top: 0.6rem;">Events are auto-added to your Google Calendar.</p>
+            {% else %}
+                <a href="{{ url_for('calendar.connect') }}" class="btn-primary" style="padding: 0.4rem 1rem; font-size: 0.8rem; width: 100%; justify-content: center;">
+                    <i class="fa-brands fa-google"></i> Connect Google
+                </a>
+                <p style="color: var(--text-secondary); font-size: 0.8rem; margin-top: 0.6rem;">Link your account to auto-generate schedules.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="glass-card animate-fade-in" style="border-left: 5px solid var(--secondary-color);">
+    <h2 style="font-size: 1.5rem; margin-bottom: 0.75rem;"><i class="fa-solid fa-circle-info text-secondary"></i> Schedule & Teaching Guidelines</h2>
+    <p style="color: var(--text-secondary); line-height: 1.7; font-size: 0.95rem;">
+        Classes must be scheduled strictly between <strong style="color: var(--text-primary);">5:00 AM</strong> and <strong style="color: var(--text-primary);">12:00 PM</strong>. Student registrations automatically trigger secure point holds. Once classes are delivered, please mark them as completed via the schedule manager to claim your hard-earned wallet points. Thank you for your contribution to TutorHub!
+    </p>
+</div>
+{% endblock %}

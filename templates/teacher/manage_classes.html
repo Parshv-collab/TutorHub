@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+
+{% block title %}Manage Classes - TutorHub{% endblock %}
+
+{% block content %}
+<div class="dashboard-header">
+    <div>
+        <h1>Class Schedule Manager</h1>
+        <p style="color: var(--text-secondary);">Add and monitor your active, filled, or completed classes.</p>
+    </div>
+</div>
+
+<div class="dashboard-grid" style="grid-template-columns: 1fr 2fr; align-items: start; gap: 2rem;">
+    <!-- Create Class Form -->
+    <div class="glass-card">
+        <h3>Create a Math Class</h3>
+        <hr style="border: none; border-top: 1px solid var(--border-color); margin: 1rem 0;">
+
+        <form method="POST" action="{{ url_for('teacher.manage_classes') }}">
+            <div class="form-group">
+                <label for="date">Class Date</label>
+                <input type="date" id="date" name="date" class="form-control" required min="2026-01-01">
+            </div>
+
+            <div class="form-group">
+                <label for="time">Start Time (5:00 AM to 12:00 PM only)</label>
+                <input type="time" id="time" name="time" class="form-control" placeholder="e.g. 09:30" required>
+            </div>
+
+            <div class="form-group">
+                <label for="class_type">Class Type</label>
+                <select id="class_type" name="class_type" class="form-control" onchange="toggleMaxStudents()">
+                    <option value="1-on-1">1-on-1 Session (10 points)</option>
+                    <option value="Group">Group Session (5 points)</option>
+                </select>
+            </div>
+
+            <div class="form-group" id="max-students-group" style="display: none;">
+                <label for="max_students">Maximum Students (Group only)</label>
+                <input type="number" id="max_students" name="max_students" class="form-control" value="5" min="2">
+            </div>
+
+            <div class="form-group">
+                <label for="board">Target Academic Board</label>
+                <select id="board" name="board" class="form-control">
+                    <option value="CBSE">CBSE</option>
+                    <option value="ICSE">ICSE</option>
+                    <option value="State">State</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+
+            <button type="submit" class="btn-primary" style="width: 100%; justify-content: center; margin-top: 1rem;">
+                Create Class <i class="fa-solid fa-plus"></i>
+            </button>
+        </form>
+    </div>
+
+    <!-- Classes List -->
+    <div class="glass-card">
+        <h3>Scheduled Sessions</h3>
+        <hr style="border: none; border-top: 1px solid var(--border-color); margin: 1rem 0;">
+
+        {% if classes %}
+            <div class="table-responsive">
+                <table class="custom-table" style="margin-top: 0;">
+                    <thead>
+                        <tr>
+                            <th>Date & Time</th>
+                            <th>Type</th>
+                            <th>Board</th>
+                            <th>Students</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for cls in classes %}
+                            <tr>
+                                <td><strong>{{ cls.date }}</strong><br><span style="color: var(--text-secondary); font-size: 0.8rem;">{{ cls.time }}</span></td>
+                                <td><span style="background-color: var(--border-color); font-size: 0.75rem; padding: 0.2rem 0.5rem; border-radius: 8px;">{{ cls.class_type }}</span></td>
+                                <td><strong>{{ cls.board }}</strong></td>
+                                <td>{{ cls.current_students }} / {{ cls.max_students }}</td>
+                                <td>
+                                    {% if cls.status == 'available' %}
+                                        <span style="color: var(--accent-color); font-weight: 600;"><i class="fa-solid fa-circle"></i> Available</span>
+                                    {% elif cls.status == 'booked' %}
+                                        <span style="color: var(--warning-color); font-weight: 600;"><i class="fa-solid fa-circle-check"></i> Booked</span>
+                                    {% elif cls.status == 'completed' %}
+                                        <span style="color: var(--success-color); font-weight: 600;"><i class="fa-solid fa-check-double"></i> Completed</span>
+                                    {% elif cls.status == 'cancelled' %}
+                                        <span style="color: var(--text-secondary); font-weight: 600;"><i class="fa-solid fa-ban"></i> Cancelled</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if cls.status in ['available', 'booked'] %}
+                                        <form method="POST" action="{{ url_for('teacher.complete_class', class_id=cls.id) }}">
+                                            <button type="submit" class="btn-primary" style="font-size: 0.8rem; padding: 0.4rem 0.8rem; border-radius: 12px; background: var(--success-color);">
+                                                Complete <i class="fa-solid fa-check"></i>
+                                            </button>
+                                        </form>
+                                    {% else %}
+                                        <span style="color: var(--text-secondary); font-size: 0.85rem;">Processed</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p style="color: var(--text-secondary); text-align: center; padding: 3rem 0;">No scheduled classes yet. Create one on the left!</p>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+function toggleMaxStudents() {
+    const type = document.getElementById("class_type").value;
+    const group = document.getElementById("max-students-group");
+    if (type === "Group") {
+        group.style.display = "block";
+    } else {
+        group.style.display = "none";
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,215 @@
+import pytest
+import os
+os.environ["USE_MONGOMOCK"] = "True"
+
+from app import create_app
+from models import get_db
+from models.user import User
+from models.teacher import Teacher
+from models.class_model import ClassModel
+from models.booking import Booking
+from models.transaction import Transaction
+from models.idempotency import Idempotency
+from utils.validators import validate_class_timing
+from bson import ObjectId
+
+@pytest.fixture
+def client():
+    app = create_app()
+    app.config["TESTING"] = True
+    app.config["WTF_CSRF_ENABLED"] = False
+    with app.test_client() as client:
+        yield client
+
+@pytest.fixture(autouse=True)
+def clean_db():
+    # Fetch mongomock and drop collections before each test run
+    db = get_db()
+    db.users.drop()
+    db.teachers.drop()
+    db.classes.drop()
+    db.bookings.drop()
+    db.transactions.drop()
+    db.idempotency.drop()
+    db.referrals.drop()
+
+def test_user_registration_and_login(client):
+    # Register student
+    resp = client.post("/auth/register", data={
+        "username": "stud1",
+        "email": "stud1@tutor.com",
+        "password": "password123",
+        "role": "student",
+        "name": "Student One",
+        "phone": "9876543210",
+        "board": "CBSE"
+    }, follow_redirects=True)
+    assert b"Registration successful" in resp.data
+
+    # Login student
+    login_resp = client.post("/auth/login", data={
+        "email": "stud1@tutor.com",
+        "password": "password123"
+    }, follow_redirects=True)
+    assert b"student" in login_resp.data or b"Dashboard" in login_resp.data
+
+def test_class_timing_validator():
+    # Correct timing: 5:00 AM to 12:00 PM
+    assert validate_class_timing("05:00") is True
+    assert validate_class_timing("09:30") is True
+    assert validate_class_timing("12:00") is True
+    # Invalid timing
+    assert validate_class_timing("04:59") is False
+    assert validate_class_timing("12:01") is False
+    assert validate_class_timing("13:00") is False
+    assert validate_class_timing("invalid") is False
+
+def test_wallet_and_booking_deductions_and_refunds():
+    # Create student and teacher
+    student = User.create_user("student_wallet", "sw@test.com", "pass123", "student", "SW Stud", "123", "CBSE")
+    teacher = User.create_user("teacher_wallet", "tw@test.com", "pass123", "teacher", "TW Teach", "123")
+
+    # Verify starting balances
+    assert student.wallet["points"] == 0
+
+    # Credit 100 points
+    student.update_wallet(100)
+    assert student.wallet["points"] == 100
+
+    # Fetch registered teacher model
+    teacher_model = Teacher.get_by_user_id(teacher.id)
+    assert teacher_model is not None
+
+    # Create math class (9:00 AM)
+    cls = ClassModel.create_class(
+        teacher_id=teacher_model.id,
+        date="2026-08-10",
+        time="09:00",
+        class_type="1-on-1",
+        board="CBSE"
+    )
+    assert cls.points_required == 10
+
+    # Re-evaluate student's wallet balance logic
+    student.update_wallet(-cls.points_required)
+    assert student.wallet["points"] == 90
+
+    # Log Booking points deduction
+    Transaction.create_transaction(
+        user_id=student.id,
+        type_str="class_booking",
+        points=-cls.points_required
+    )
+
+    # Increment student count
+    cls.increment_student_count("Ref query", "Ref photo url")
+    assert cls.current_students == 1
+
+    # Create booking record
+    booking = Booking.create_booking(cls.id, student.id, teacher_model.id, cls.points_required)
+    assert booking.status == "confirmed"
+
+    # Cancel & refund booking logic simulation (Admin actions)
+    # Return 10 points to student wallet
+    student.update_wallet(booking.points_used)
+    assert student.wallet["points"] == 100
+
+    # Mark booking as cancelled
+    booking.cancel_booking()
+    assert booking.status == "cancelled"
+
+    # Log transaction record
+    Transaction.create_transaction(
+        user_id=student.id,
+        type_str="refund",
+        points=booking.points_used
+    )
+
+    # Assert correct wallet restoration
+    assert student.wallet["points"] == 100
+
+def test_admin_and_ngo_registration(client):
+    # 1. Register Admin Directly
+    admin_resp = client.post("/auth/register", data={
+        "username": "admin1",
+        "email": "admin1@tutor.com",
+        "password": "passwordadmin",
+        "role": "admin",
+        "name": "Admin One",
+        "phone": "9998887776"
+    }, follow_redirects=True)
+    assert b"Registration successful" in admin_resp.data
+
+    # 2. Register NGO Partner Directly
+    ngo_resp = client.post("/auth/register", data={
+        "username": "ngo1",
+        "email": "ngo1@tutor.com",
+        "password": "passwordngo",
+        "role": "ngo_partner",
+        "name": "NGO Foundation",
+        "phone": "5556667778"
+    }, follow_redirects=True)
+    assert b"Registration successful" in ngo_resp.data
+
+    # Test NGO Login Redirect
+    login_resp = client.post("/auth/login", data={
+        "email": "ngo1@tutor.com",
+        "password": "passwordngo"
+    }, follow_redirects=True)
+    assert b"ngo_partner" in login_resp.data or b"NGO Portal" in login_resp.data
+
+def test_referral_live_sync_and_dashboard(client):
+    # Register NGO
+    ngo_user = User.create_user("ngo2", "ngo2@test.com", "pass123", "ngo_partner", "NGO Two", "222")
+
+    # Submit a student referral via DB
+    db = get_db()
+    db.referrals.insert_one({
+        "ngo_id": ObjectId(ngo_user.id),
+        "name": "Referred Stud",
+        "email": "referred@stud.com",
+        "phone": "1234567890",
+        "status": "pending"
+    })
+
+    # Login as NGO and access Dashboard to verify status is pending
+    client.post("/auth/login", data={
+        "email": "ngo2@test.com",
+        "password": "pass123"
+    })
+    dash_resp = client.get("/ngo/dashboard")
+    assert b"Referred Stud" in dash_resp.data
+    assert b"Invitation Pending" in dash_resp.data or b"pending" in dash_resp.data
+
+    # Register the student on TutorHub
+    client.get("/auth/logout") # Log out NGO
+    student_reg = client.post("/auth/register", data={
+        "username": "refstud",
+        "email": "referred@stud.com",
+        "password": "passwordstudent",
+        "role": "student",
+        "name": "Referred Stud",
+        "phone": "1234567890",
+        "board": "ICSE"
+    }, follow_redirects=True)
+    assert b"Registration successful" in student_reg.data
+
+    # Login as NGO again and check Conversion Sync
+    client.post("/auth/login", data={
+        "email": "ngo2@test.com",
+        "password": "pass123"
+    })
+    dash_resp_after = client.get("/ngo/dashboard")
+    assert b"Registered Student" in dash_resp_after.data or b"enrolled" in dash_resp_after.data
+
+def test_idempotency_safeguard_state():
+    user_id = ObjectId()
+    # First invocation should save state and return processed: False
+    state1 = Idempotency.check_and_set("req_123", user_id, "book_class")
+    assert state1 is not None
+    assert state1.get("processed") is False
+
+    # Second invocation should return processed: True to protect against duplicate submits
+    state2 = Idempotency.check_and_set("req_123", user_id, "book_class")
+    assert state2 is not None
+    assert state2.get("processed") is True

@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+
+{% block title %}All Transactions - TutorHub{% endblock %}
+
+{% block content %}
+<div class="dashboard-header">
+    <div>
+        <h1>Comprehensive Transaction Log</h1>
+        <p style="color: var(--text-secondary);">Audit point deposits, bookings, refunds, and teacher payouts</p>
+    </div>
+</div>
+
+<div class="glass-card">
+    <div class="table-responsive">
+        <table class="custom-table" style="margin-top: 0;">
+            <thead>
+                <tr>
+                    <th>Timestamp</th>
+                    <th>User</th>
+                    <th>Type</th>
+                    <th>Points Delta</th>
+                    <th>INR Paid</th>
+                    <th>Received (after 2% cut)</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for tx in transactions %}
+                    <tr>
+                        <td>{{ tx.created_at }}</td>
+                        <td><strong>{{ tx.username }}</strong></td>
+                        <td><span style="background-color: var(--border-color); font-size: 0.75rem; padding: 0.2rem 0.5rem; border-radius: 8px;">{{ tx.type }}</span></td>
+                        <td>
+                            {% if tx.points > 0 %}
+                                <span style="font-weight: 700; color: var(--success-color);">+{{ tx.points }} pts</span>
+                            {% else %}
+                                <span style="font-weight: 700; color: var(--danger-color);">{{ tx.points }} pts</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if tx.amount > 0 %}
+                                ₹{{ tx.amount }}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if tx.razorpay_received > 0 %}
+                                ₹{{ tx.razorpay_received }}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span style="color: var(--success-color); font-weight: 600;"><i class="fa-solid fa-circle-check"></i> Success</span>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

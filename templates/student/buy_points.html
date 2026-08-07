@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+
+{% block title %}Buy Points - TutorHub{% endblock %}
+
+{% block content %}
+<div class="auth-container glass-card" style="max-width: 650px; margin: 2rem auto;" class="animate-fade-in">
+    <div class="auth-header">
+        <p class="badge badge-primary"><i class="fa-solid fa-wallet"></i> POINT TOP-UP</p>
+        <h1 style="margin-top: 0.5rem; font-size: 1.85rem;">Buy Wallet Points</h1>
+        <p style="color: var(--text-secondary);">Add points to your balance to book premium coaching instantly</p>
+    </div>
+
+    {% if order %}
+        <!-- Razorpay Checkout Integration Active -->
+        <div style="text-align: center; padding: 2rem 1rem;">
+            <i class="fa-solid fa-spinner fa-spin text-primary" style="font-size: 3rem; margin-bottom: 1.5rem;"></i>
+            <h3 style="font-size: 1.5rem; margin-bottom: 0.5rem;">Processing Your Order</h3>
+            <p style="color: var(--text-secondary); margin-top: 0.5rem; margin-bottom: 2rem;">
+                Please complete the payment of <strong style="color: var(--text-primary); font-size: 1.15rem;">₹{{ amount }}</strong> for <strong style="color: var(--secondary-color); font-size: 1.15rem;">{{ points }} points</strong>.
+            </p>
+
+            <button id="rzp-button1" class="btn-primary" style="padding: 1rem 2rem; font-size: 1.1rem; width: 100%; justify-content: center;" onclick="triggerParticles(event)">
+                Pay via Razorpay Gateway <i class="fa-solid fa-credit-card"></i>
+            </button>
+
+            <!-- Razorpay Checkout script -->
+            <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+            <form id="payment-callback-form" action="{{ url_for('payment.payment_callback') }}" method="POST">
+                <input type="hidden" name="razorpay_payment_id" id="razorpay_payment_id">
+                <input type="hidden" name="razorpay_order_id" id="razorpay_order_id" value="{{ order.id }}">
+                <input type="hidden" name="razorpay_signature" id="razorpay_signature" value="mock_sig_12345">
+                <input type="hidden" name="amount" value="{{ amount }}">
+                <input type="hidden" name="points" value="{{ points }}">
+            </form>
+
+            <script>
+            var options = {
+                "key": "{{ razorpay_key_id }}",
+                "amount": "{{ order.amount }}",
+                "currency": "INR",
+                "name": "TutorHub Premium Learning",
+                "description": "Purchase of {{ points }} Wallet Points",
+                "order_id": "{{ order.id }}",
+                "handler": function (response){
+                    document.getElementById('razorpay_payment_id').value = response.razorpay_payment_id;
+                    if (response.razorpay_signature) {
+                        document.getElementById('razorpay_signature').value = response.razorpay_signature;
+                    } else {
+                        document.getElementById('razorpay_signature').value = "mock_sig_generated_12345";
+                    }
+                    document.getElementById('payment-callback-form').submit();
+                },
+                "prefill": {
+                    "name": "{{ current_user.profile.name or current_user.username }}",
+                    "email": "{{ current_user.email }}",
+                    "contact": "{{ current_user.profile.phone or '9999999999' }}"
+                },
+                "theme": {
+                    "color": "#1A73E8"
+                }
+            };
+
+            var rzp1 = new Razorpay(options);
+            document.getElementById('rzp-button1').onclick = function(e){
+                if ("{{ razorpay_key_id }}" === "rzp_test_tutorhub") {
+                    // Fast path mock simulation for automated testing and local developer runs
+                    alert("Simulating standard secure Razorpay payment callback flow!");
+                    document.getElementById('razorpay_payment_id').value = "pay_mock_12345";
+                    document.getElementById('razorpay_signature').value = "mock_sig_12345";
+                    document.getElementById('payment-callback-form').submit();
+                } else {
+                    rzp1.open();
+                }
+                e.preventDefault();
+            }
+            </script>
+        </div>
+    {% else %}
+        <!-- Select Package Screen -->
+        <form method="POST" action="{{ url_for('payment.buy_points') }}">
+            <div style="display: grid; grid-template-columns: 1fr; gap: 1.25rem; margin-bottom: 2rem;">
+
+                <!-- Preset Package: ₹500 -->
+                <label class="glass-card" style="display: flex; justify-content: space-between; align-items: center; padding: 1.5rem; margin-bottom: 0; cursor: pointer; border: 2.5px solid var(--primary-color);" id="lbl-pkg-500">
+                    <div style="display: flex; align-items: center; gap: 1.25rem;">
+                        <input type="radio" name="amount" value="500" checked style="transform: scale(1.4);" onchange="selectPackage(500)">
+                        <div>
+                            <span style="font-weight: 700; font-size: 1.25rem; color: var(--text-primary);">50 Wallet Points</span>
+                            <p style="color: var(--text-secondary); font-size: 0.85rem; margin-top: 0.15rem;">Good for 5 1-on-1 private sessions</p>
+                        </div>
+                    </div>
+                    <span style="font-size: 1.5rem; font-weight: 800; color: var(--secondary-color);">₹500</span>
+                </label>
+
+                <!-- Preset Package: ₹1000 -->
+                <label class="glass-card" style="display: flex; justify-content: space-between; align-items: center; padding: 1.5rem; margin-bottom: 0; cursor: pointer; border: 1px solid var(--border-color);" id="lbl-pkg-1000">
+                    <div style="display: flex; align-items: center; gap: 1.25rem;">
+                        <input type="radio" name="amount" value="1000" style="transform: scale(1.4);" onchange="selectPackage(1000)">
+                        <div>
+                            <span style="font-weight: 700; font-size: 1.25rem; color: var(--text-primary);">100 Wallet Points</span>
+                            <p style="color: var(--text-secondary); font-size: 0.85rem; margin-top: 0.15rem;">Good for 10 1-on-1 private sessions</p>
+                        </div>
+                    </div>
+                    <span style="font-size: 1.5rem; font-weight: 800; color: var(--secondary-color);">₹1000</span>
+                </label>
+
+                <!-- Preset Package: ₹2000 -->
+                <label class="glass-card" style="display: flex; justify-content: space-between; align-items: center; padding: 1.5rem; margin-bottom: 0; cursor: pointer; border: 1px solid var(--border-color);" id="lbl-pkg-2000">
+                    <div style="display: flex; align-items: center; gap: 1.25rem;">
+                        <input type="radio" name="amount" value="2000" style="transform: scale(1.4);" onchange="selectPackage(2000)">
+                        <div>
+                            <span style="font-weight: 700; font-size: 1.25rem; color: var(--text-primary);">200 Wallet Points</span>
+                            <p style="color: var(--text-secondary); font-size: 0.85rem; margin-top: 0.15rem;">Good for 20 1-on-1 private sessions</p>
+                        </div>
+                    </div>
+                    <span style="font-size: 1.5rem; font-weight: 800; color: var(--secondary-color);">₹2000</span>
+                </label>
+            </div>
+
+            <button type="submit" class="btn-primary" style="width: 100%; justify-content: center; padding: 1rem; font-size: 1.1rem; border-radius: var(--border-radius-pill);" onclick="triggerParticles(event)">
+                Proceed to Secure Payment <i class="fa-solid fa-chevron-right"></i>
+            </button>
+        </form>
+    {% endif %}
+</div>
+
+<script>
+function selectPackage(amount) {
+    // Reset all labels border
+    document.getElementById("lbl-pkg-500").style.borderColor = "var(--border-color)";
+    document.getElementById("lbl-pkg-500").style.borderWidth = "1px";
+    document.getElementById("lbl-pkg-1000").style.borderColor = "var(--border-color)";
+    document.getElementById("lbl-pkg-1000").style.borderWidth = "1px";
+    document.getElementById("lbl-pkg-2000").style.borderColor = "var(--border-color)";
+    document.getElementById("lbl-pkg-2000").style.borderWidth = "1px";
+
+    // Highlight selected
+    const selectedLabel = document.getElementById("lbl-pkg-" + amount);
+    selectedLabel.style.borderColor = "var(--primary-color)";
+    selectedLabel.style.borderWidth = "2.5px";
+}
+</script>
+{% endblock %}

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}TutorHub{% endblock %}</title>
+    <!-- Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Premium Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom Style -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="light-mode">
+    <header class="navbar">
+        <div class="navbar-container">
+            <a href="/" class="brand">
+                <i class="fa-solid fa-graduation-cap"></i> <span>TutorHub</span>
+            </a>
+
+            <nav class="nav-links">
+                {% if current_user.is_authenticated %}
+                    <span class="welcome-msg">Hello, <strong>{{ current_user.profile.name or current_user.username }}</strong></span>
+                    <a href="{{ url_for('auth.profile') }}" class="nav-btn"><i class="fa-solid fa-user-gear"></i> Profile</a>
+
+                    {% if current_user.role == 'student' %}
+                        <a href="{{ url_for('student.dashboard') }}" class="nav-btn"><i class="fa-solid fa-table-columns"></i> Dashboard</a>
+                        <a href="{{ url_for('student.my_bookings') }}" class="nav-btn"><i class="fa-solid fa-calendar-check"></i> My Bookings</a>
+                        <a href="{{ url_for('payment.buy_points') }}" class="nav-btn points-pill"><i class="fa-solid fa-wallet"></i> {{ current_user.wallet.points }} pts</a>
+                    {% elif current_user.role == 'teacher' %}
+                        <a href="{{ url_for('teacher.dashboard') }}" class="nav-btn"><i class="fa-solid fa-table-columns"></i> Dashboard</a>
+                        <a href="{{ url_for('teacher.manage_classes') }}" class="nav-btn"><i class="fa-solid fa-chalkboard-user"></i> Manage Classes</a>
+                        <a href="{{ url_for('teacher.earnings') }}" class="nav-btn"><i class="fa-solid fa-coins"></i> Earnings</a>
+                    {% elif current_user.role == 'admin' %}
+                        <a href="{{ url_for('admin.dashboard') }}" class="nav-btn"><i class="fa-solid fa-gauge"></i> Admin Panel</a>
+                        <a href="{{ url_for('admin.users') }}" class="nav-btn">Users</a>
+                        <a href="{{ url_for('admin.transactions') }}" class="nav-btn">Transactions</a>
+                        <a href="{{ url_for('admin.pending_teachers') }}" class="nav-btn">Verifications</a>
+                        <a href="{{ url_for('admin.refund') }}" class="nav-btn">Refunds</a>
+                    {% elif current_user.role == 'ngo_partner' %}
+                        <a href="{{ url_for('ngo.dashboard') }}" class="nav-btn"><i class="fa-solid fa-handshake-angle"></i> NGO Portal</a>
+                    {% endif %}
+
+                    <a href="{{ url_for('auth.logout') }}" class="logout-btn"><i class="fa-solid fa-sign-out-alt"></i> Logout</a>
+                {% else %}
+                    <a href="{{ url_for('auth.login') }}" class="login-nav">Sign In</a>
+                    <a href="{{ url_for('auth.register') }}" class="register-nav btn-primary">Join Platform</a>
+                {% endif %}
+
+                <button id="theme-toggle" class="theme-toggle-btn" aria-label="Toggle Dark/Light Mode">
+                    <i class="fa-solid fa-moon"></i>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="content-container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-messages">
+                    {% for category, message in messages %}
+                        <div class="flash-alert alert-{{ category }}">
+                            <span>{{ message }}</span>
+                            <button class="close-flash" onclick="this.parentElement.style.display='none';">&times;</button>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer">
+        <div class="footer-container">
+            <p>&copy; 2026 TutorHub. Built with elegance and performance.</p>
+            <div class="footer-links">
+                <a href="#ngo-info" class="ngo-link-footer" onclick="openNgoModal()"><i class="fa-solid fa-heart text-danger"></i> NGO Impact Tracking</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- NGO Impact Placeholder Modal -->
+    <div id="ngoModal" class="modal">
+        <div class="modal-content glass-card">
+            <span class="close-modal" onclick="closeNgoModal()">&times;</span>
+            <h2><i class="fa-solid fa-handshake-angle text-accent"></i> NGO Collaboration & Impact</h2>
+            <p class="subtitle">Empowering underrepresented students through professional guidance.</p>
+            <hr>
+            <div class="ngo-grid">
+                <div class="ngo-metric-card">
+                    <h3>12,450</h3>
+                    <p>Free Class Hours Completed</p>
+                </div>
+                <div class="ngo-metric-card">
+                    <h3>850+</h3>
+                    <p>Referrals Tracked</p>
+                </div>
+                <div class="ngo-metric-card">
+                    <h3>₹1,25,000</h3>
+                    <p>Subsidized Education Fund</p>
+                </div>
+            </div>
+            <p class="description">
+                TutorHub works directly with partner NGOs to offer 1-on-1 and group coaching to students from economically weaker sections. Teachers can donate a portion of their points to sponsor local children, facilitating inclusive educational growth.
+            </p>
+        </div>
+    </div>
+
+    <!-- Theme Control & SocketIO notification support -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socketio/4.6.1/socketio.min.js"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
