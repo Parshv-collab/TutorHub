@@ -4,7 +4,7 @@ from bson import ObjectId
 from models import get_db
 from models.user import User
 from models.transaction import Transaction
-from services.razorpay import create_razorpay_order, verify_payment_signature
+from services.razorpay import create_razorpay_order, verify_payment_signature, fetch_payment_details
 from config import Config
 
 payment_bp = Blueprint("payment", __name__)
@@ -60,8 +60,15 @@ def payment_callback():
     if student:
         student.update_wallet(points)
 
-        # Record received amount after 2% cut (₹ amount * 0.98)
-        razorpay_received = amount * 0.98
+        # Record actual received amount directly from the Razorpay payment object
+        try:
+            payment_details = fetch_payment_details(payment_id, amount_in_rs=amount)
+            amount_paise = payment_details.get("amount", amount * 100)
+            fee_paise = payment_details.get("fee", 0)
+            razorpay_received = (amount_paise - fee_paise) / 100.0
+        except Exception as e:
+            # Safe fallback if fetching fails
+            razorpay_received = amount
 
         # Create transaction record
         Transaction.create_transaction(
