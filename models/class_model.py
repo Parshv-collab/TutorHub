@@ -17,6 +17,7 @@ class ClassModel:
         self.status = data.get("status", "available") # available, completed, cancelled
         self.query = data.get("query", "")
         self.photo_url = data.get("photo_url", "")
+        self.cancel_reason = data.get("cancel_reason", "")
         self.created_at = data.get("created_at")
 
     @staticmethod
@@ -95,10 +96,15 @@ class ClassModel:
         )
         self.status = "completed"
 
-    def mark_cancelled(self):
+    def mark_cancelled(self, reason=""):
         db = get_db()
+        updates = {"status": "cancelled"}
+        if reason:
+            updates["cancel_reason"] = reason
         db.classes.update_one(
             {"_id": ObjectId(self.id)},
-            {"$set": {"status": "cancelled"}}
+            {"$set": updates}
         )
         self.status = "cancelled"
+        if reason:
+            self.cancel_reason = reason

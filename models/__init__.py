@@ -19,7 +19,7 @@ def get_db():
             db_client = pymongo.MongoClient(Config.MONGO_URI, serverSelectionTimeoutMS=2000)
             # Force a connection check
             db_client.server_info()
-            db = db_client.get_database()
+            db = db_client.get_database("tutorhub")
         except Exception:
             # Fallback to mongomock
             db_client = mongomock.MongoClient()

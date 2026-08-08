@@ -41,7 +41,7 @@ def create_app():
     from routes.student import student_bp
     from routes.teacher import teacher_bp
     from routes.admin import admin_bp
-    from routes.webhooks import payment_bp
+    from routes.payment import payment_bp
     from routes.calendar_routes import calendar_bp
     from routes.ngo import ngo_bp
 
@@ -52,6 +52,20 @@ def create_app():
     app.register_blueprint(payment_bp, url_prefix="/payment")
     app.register_blueprint(calendar_bp, url_prefix="/calendar")
     app.register_blueprint(ngo_bp, url_prefix="/ngo")
+
+    # Load any admin-saved system settings (pricing, feature flags, branding)
+    # onto the Config class so they take effect immediately, app-wide.
+    with app.app_context():
+        try:
+            from models.settings import SystemSettings
+            SystemSettings.apply_to_config()
+        except Exception:
+            # DB may not be reachable yet at boot; defaults from Config still apply.
+            pass
+
+    @app.context_processor
+    def inject_config():
+        return dict(config=Config)
 
     @app.route("/")
     def index():

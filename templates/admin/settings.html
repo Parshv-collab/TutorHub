@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+
+{% block title %}System Settings - TutorHub{% endblock %}
+
+{% block content %}
+<div class="dashboard-header">
+    <div>
+        <h1>System Settings</h1>
+        <p style="color: var(--text-secondary);">Control pricing, feature flags, and branding platform-wide</p>
+    </div>
+</div>
+
+<form method="POST" action="{{ url_for('admin.settings') }}">
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; align-items: start;" class="responsive-dashboard-grid">
+        <div class="glass-card">
+            <h2 style="font-size: 1.3rem; margin-bottom: 1.25rem;"><i class="fa-solid fa-coins text-accent"></i> Pricing</h2>
+
+            <div class="form-group">
+                <label for="points_per_rupee">Point Conversion Rate (1 point = ₹X)</label>
+                <input type="number" id="points_per_rupee" name="points_per_rupee" class="form-control" value="{{ settings.points_per_rupee }}" min="1" required>
+            </div>
+
+            <div class="form-group">
+                <label for="one_on_one_cost">1-on-1 Session Cost (points)</label>
+                <input type="number" id="one_on_one_cost" name="one_on_one_cost" class="form-control" value="{{ settings.one_on_one_cost }}" min="0" required>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 0;">
+                <label for="group_cost">Group Session Cost (points)</label>
+                <input type="number" id="group_cost" name="group_cost" class="form-control" value="{{ settings.group_cost }}" min="0" required>
+            </div>
+        </div>
+
+        <div class="glass-card">
+            <h2 style="font-size: 1.3rem; margin-bottom: 0.5rem;"><i class="fa-solid fa-toggle-on text-primary"></i> Feature Flags</h2>
+
+            <div class="toggle-row">
+                <div>
+                    <strong>Test Bookings</strong>
+                    <p style="margin: 0; font-size: 0.8rem;">Allow free mock class bookings without Google Calendar setup.</p>
+                </div>
+                <label class="toggle-switch">
+                    <input type="checkbox" name="enable_test_bookings" {% if settings.enable_test_bookings %}checked{% endif %}>
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+
+            <div class="toggle-row">
+                <div>
+                    <strong>NGO Portal</strong>
+                    <p style="margin: 0; font-size: 0.8rem;">Enable the NGO partner dashboard and referral tracking.</p>
+                </div>
+                <label class="toggle-switch">
+                    <input type="checkbox" name="enable_ngo_portal" {% if settings.enable_ngo_portal %}checked{% endif %}>
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+
+            <div class="toggle-row">
+                <div>
+                    <strong>Direct Razorpay Checkout</strong>
+                    <p style="margin: 0; font-size: 0.8rem;">Allow students to check out with Razorpay directly, bypassing points.</p>
+                </div>
+                <label class="toggle-switch">
+                    <input type="checkbox" name="enable_direct_razorpay" {% if settings.enable_direct_razorpay %}checked{% endif %}>
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <div class="glass-card" style="margin-top: 2rem;">
+        <h2 style="font-size: 1.3rem; margin-bottom: 1.25rem;"><i class="fa-solid fa-palette text-secondary"></i> Branding</h2>
+        <div style="display: grid; grid-template-columns: 1fr 1fr 100px; gap: 1.25rem;" class="responsive-dashboard-grid">
+            <div class="form-group" style="margin-bottom: 0;">
+                <label for="site_name">Site Name</label>
+                <input type="text" id="site_name" name="site_name" class="form-control" value="{{ settings.site_name }}" required maxlength="60">
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+                <label for="site_tagline">Tagline</label>
+                <input type="text" id="site_tagline" name="site_tagline" class="form-control" value="{{ settings.site_tagline }}" maxlength="150">
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+                <label for="site_logo">Logo (emoji)</label>
+                <input type="text" id="site_logo" name="site_logo" class="form-control" value="{{ settings.site_logo }}" maxlength="8">
+            </div>
+        </div>
+    </div>
+
+    <button type="submit" class="btn-primary" style="margin-top: 2rem;">
+        Save Settings <i class="fa-solid fa-floppy-disk"></i>
+    </button>
+</form>
+{% endblock %}

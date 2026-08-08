@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ config.LABELS.my_bookings_title }} - {{ config.SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="dashboard-header animate-fade-in" style="margin-bottom: 3rem;">
+    <div>
+        <p class="badge badge-primary"><i class="fa-solid fa-clock-rotate-left"></i> BOOKING ARCHIVES</p>
+        <h1 style="margin-top: 0.5rem; font-size: 2rem;">{{ config.LABELS.my_bookings_title }}</h1>
+        <p style="color: var(--text-secondary); margin-top: 0.15rem;">Review details, subject schedules, and statuses for all registered sessions.</p>
+    </div>
+    <div>
+        <a href="{{ url_for('student.dashboard') }}" class="btn-primary">
+            <i class="fa-solid fa-magnifying-glass"></i> Browse Classes
+        </a>
+    </div>
+</div>
+
+<!-- Tabs/Filters -->
+<div style="display: flex; gap: 1rem; margin-bottom: 2rem; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem;">
+    <a href="{{ url_for('student.my_bookings', filter='all') }}" class="btn-secondary" style="background-color: {% if active_filter == 'all' %}var(--primary-color){% else %}transparent{% endif %}; color: {% if active_filter == 'all' %}white{% else %}var(--text-primary){% endif %}; border: 1px solid var(--border-color);">All Bookings</a>
+    <a href="{{ url_for('student.my_bookings', filter='upcoming') }}" class="btn-secondary" style="background-color: {% if active_filter == 'upcoming' %}var(--primary-color){% else %}transparent{% endif %}; color: {% if active_filter == 'upcoming' %}white{% else %}var(--text-primary){% endif %}; border: 1px solid var(--border-color);">Upcoming</a>
+    <a href="{{ url_for('student.my_bookings', filter='past') }}" class="btn-secondary" style="background-color: {% if active_filter == 'past' %}var(--primary-color){% else %}transparent{% endif %}; color: {% if active_filter == 'past' %}white{% else %}var(--text-primary){% endif %}; border: 1px solid var(--border-color);">Past</a>
+    <a href="{{ url_for('student.my_bookings', filter='cancelled') }}" class="btn-secondary" style="background-color: {% if active_filter == 'cancelled' %}var(--primary-color){% else %}transparent{% endif %}; color: {% if active_filter == 'cancelled' %}white{% else %}var(--text-primary){% endif %}; border: 1px solid var(--border-color);">Cancelled</a>
+</div>
+
+{% if bookings %}
+    <div class="table-card animate-fade-in">
+        <h2 style="font-size: 1.4rem; margin-bottom: 1.25rem;"><i class="fa-regular fa-calendar-check text-secondary"></i> Filtered Sessions ({{ active_filter | capitalize }})</h2>
+        <div class="table-responsive">
+            <table class="custom-table">
+                <thead>
+                    <tr>
+                        <th>Subject & Type</th>
+                        <th>Tutor</th>
+                        <th>Date & Time Slot</th>
+                        <th>Deducted Value</th>
+                        <th>Current Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for bk in bookings %}
+                        <tr>
+                            <td>
+                                <div style="font-weight: 700; font-size: 1.05rem;">{{ bk.subject }}</div>
+                                <div style="margin-top: 0.25rem;">
+                                    <span class="badge {% if bk.class_type == '1-on-1' %}badge-primary{% else %}badge-success{% endif %}">
+                                        {{ bk.class_type }}
+                                    </span>
+                                </div>
+                            </td>
+                            <td style="font-weight: 600; color: var(--text-primary);">
+                                <i class="fa-solid fa-user-tie text-secondary" style="margin-right: 0.35rem;"></i> {{ bk.teacher_name }}
+                                <div style="font-size: 0.8rem; color: var(--primary-color); margin-top: 0.15rem; font-weight: 500;">({{ bk.teacher_qualification }})</div>
+                            </td>
+                            <td>
+                                <div style="font-weight: 700; color: var(--text-primary);"><i class="fa-regular fa-calendar" style="margin-right: 0.35rem;"></i> {{ bk.class_date }}</div>
+                                <div style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.15rem;"><i class="fa-regular fa-clock" style="margin-right: 0.35rem;"></i> {{ bk.class_time }}</div>
+                            </td>
+                            <td>
+                                <span style="font-weight: 800; color: var(--primary-color);">{{ bk.points_used }} pts</span>
+                            </td>
+                            <td>
+                                {% if bk.status == 'confirmed' %}
+                                    <span class="badge badge-success"><i class="fa-solid fa-circle-check"></i> Confirmed</span>
+                                {% elif bk.status == 'cancelled' %}
+                                    <span class="badge badge-warning" style="background-color: var(--danger-bg); color: var(--danger-color); border: 1px solid rgba(217,48,37,0.15);"><i class="fa-solid fa-ban"></i> Cancelled & Refunded</span>
+                                {% elif bk.status == 'completed' %}
+                                    <span class="badge badge-primary"><i class="fa-solid fa-graduation-cap"></i> Completed</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% else %}
+    <div class="glass-card animate-fade-in" style="text-align: center; padding: 4.5rem 2rem;">
+        <i class="fa-solid fa-calendar-minus text-secondary" style="font-size: 4rem; margin-bottom: 1.5rem; opacity: 0.4;"></i>
+        <h3 style="font-size: 1.5rem;">No Bookings Scheduled Yet</h3>
+        <p style="color: var(--text-secondary); margin-top: 0.5rem; margin-bottom: 2rem; max-width: 500px; margin-left: auto; margin-right: auto;">Unlock highly personalized, professional tutoring support by scheduling a class with one of our certified teachers.</p>
+        <a href="{{ url_for('student.dashboard') }}" class="btn-primary">Browse available sessions</a>
+    </div>
+{% endif %}
+{% endblock %}

@@ -12,15 +12,7 @@
 </div>
 
 <div class="dashboard-metrics animate-fade-in" style="margin-bottom: 4rem;">
-    <!-- Metric Card 1: Earnings -->
-    <div class="metric-card" style="flex-direction: column; align-items: flex-start; justify-content: space-between; min-height: 200px;">
-        <p style="color: var(--text-secondary); font-size: 0.85rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px;">Points Accumulated</p>
-        <h2 style="font-size: 3rem; font-weight: 800; color: var(--secondary-color); line-height: 1; margin: 0.5rem 0;">
-            <span class="animate-counter" data-target="{{ teacher.earnings.total_points }}">{{ teacher.earnings.total_points }}</span> <span style="font-size: 1.25rem; color: var(--text-secondary); font-weight: 500;">pts</span>
-        </h2>
-        <a href="{{ url_for('teacher.earnings') }}" style="font-size: 0.9rem; font-weight: 700; color: var(--secondary-color);"><i class="fa-solid fa-receipt"></i> View Earnings Statement</a>
-    </div>
-
+    
     <!-- Metric Card 2: Created & Completed sessions stats -->
     <div class="metric-card" style="flex-direction: column; align-items: flex-start; justify-content: space-between; min-height: 200px;">
         <p style="color: var(--text-secondary); font-size: 0.85rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px;">Teaching Statistics</p>

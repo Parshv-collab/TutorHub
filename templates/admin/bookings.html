@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+
+{% block title %}Manage Bookings - Admin - {{ config.SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="dashboard-header animate-fade-in" style="margin-bottom: 3rem;">
+    <div>
+        <p class="badge badge-warning" style="background-color: var(--danger-bg); color: var(--danger-color);"><i class="fa-solid fa-list-check"></i> ADMIN OPERATIONS</p>
+        <h1 style="margin-top: 0.5rem; font-size: 2rem;">Manage Platform Bookings</h1>
+        <p style="color: var(--text-secondary);">Direct directory of all classes scheduled on TutorHub.</p>
+    </div>
+</div>
+
+<div class="glass-card animate-fade-in">
+    <div class="table-responsive">
+        <table class="custom-table" style="margin-top: 0;">
+            <thead>
+                <tr>
+                    <th>Created At</th>
+                    <th>Booking ID</th>
+                    <th>Student Name</th>
+                    <th>Class Details</th>
+                    <th>Date & Time</th>
+                    <th>Points</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for bk in bookings %}
+                    <tr>
+                        <td>{{ bk.created_at.strftime('%Y-%m-%d %H:%M') if bk.created_at else 'N/A' }}</td>
+                        <td><code style="font-family: monospace; font-size: 0.8rem;">{{ bk.id }}</code></td>
+                        <td>
+                            <strong>{{ bk.student_name }}</strong><br>
+                            <span style="font-size: 0.8rem; color: var(--text-secondary);">{{ bk.student_email }}</span>
+                        </td>
+                        <td>
+                            <strong style="text-transform: capitalize;">{{ bk.subject }}</strong> ({{ bk.class_type }})
+                        </td>
+                        <td>
+                            <strong>{{ bk.class_date }}</strong> at {{ bk.class_time }}
+                        </td>
+                        <td>{{ bk.points_used }} pts</td>
+                        <td>
+                            {% if bk.status == 'confirmed' %}
+                                <span class="badge badge-success">Confirmed</span>
+                            {% elif bk.status == 'completed' %}
+                                <span class="badge badge-primary">Completed</span>
+                            {% elif bk.status == 'cancelled' %}
+                                <span class="badge badge-warning" style="background-color: var(--danger-bg); color: var(--danger-color);">Cancelled</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

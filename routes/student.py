@@ -11,7 +11,7 @@ from models.teacher import Teacher
 from models.idempotency import Idempotency
 from services.idempotency import generate_request_id
 from services.calendar import sync_booking_to_google_calendar
-from utils.validators import validate_class_timing
+from utils.validators import validate_class_timing, is_time_in_slot
 
 student_bp = Blueprint("student", __name__)
 
@@ -208,15 +208,26 @@ def book_class(class_id):
             flash("Classes can only be booked between 5:00 AM and 12:00 PM.", "danger")
             return redirect(url_for("student.dashboard"))
 
-        # Check wallet balance
-        required_points = cls.points_required
-        student_user = User.get_by_id(current_user.id)
-        if student_user.wallet.get("points", 0) < required_points:
-            flash("Insufficient wallet points. Please buy points to proceed.", "danger")
-            return redirect(url_for("student.buy_points"))
+        # Check teacher availability
+        if teacher:
+            try:
+                date_obj = datetime.datetime.strptime(cls.date, "%Y-%m-%d")
+                day_of_week = date_obj.strftime("%A").lower()
+                day_slots = getattr(teacher, "availability", {}).get(day_of_week, [])
+                is_available = False
+                for slot in day_slots:
+                    if is_time_in_slot(cls.time, slot):
+                        is_available = True
+                        break
+                if not is_available:
+                    flash("Requested time slot is outside of teacher's available work hours.", "danger")
+                    return redirect(url_for("student.dashboard"))
+            except Exception as e:
+                print(f"Error checking availability: {e}")
+
+        db = get_db()
 
         # Check if student is already booked for this class
-        db = get_db()
         existing_booking = db.bookings.find_one({
             "class_id": ObjectId(class_id),
             "student_id": ObjectId(current_user.id),
@@ -226,8 +237,17 @@ def book_class(class_id):
             flash("You have already booked this class.", "warning")
             return redirect(url_for("student.my_bookings"))
 
-        # Deduct points from student's wallet
-        student_user.update_wallet(-required_points)
+        # Atomic points deduction check and update
+        required_points = cls.points_required
+        res = db.users.update_one(
+            {"_id": ObjectId(current_user.id), "wallet.points": {"$gte": required_points}},
+            {"$inc": {"wallet.points": -required_points}}
+        )
+        if res.modified_count == 0:
+            flash("Insufficient wallet points. Please buy points to proceed.", "danger")
+            return redirect(url_for("payment.buy_points"))
+
+        student_user = User.get_by_id(current_user.id)
 
         # Log transaction for point deduction
         Transaction.create_transaction(
@@ -270,9 +290,31 @@ def book_class(class_id):
             pass
 
         flash("Class booked successfully! Added to your schedule.", "success")
-        return redirect(url_for("student.my_bookings", success="true"))
+        return redirect(url_for("student.booking_confirmation", booking_id=booking.id))
 
-    return render_template("student/book_class.html", cls=cls, teacher_name=teacher_name, teacher_qualification=teacher_qualification, request_id=generate_request_id())
+    teacher_availability = teacher.availability if teacher else {}
+    return render_template("student/book_class.html", cls=cls, teacher_name=teacher_name, teacher_qualification=teacher_qualification, teacher_availability=teacher_availability, request_id=generate_request_id())
+
+@student_bp.route("/confirmation/<booking_id>")
+@login_required
+def booking_confirmation(booking_id):
+    if current_user.role != "student":
+        return redirect(url_for("auth.dashboard_redirect"))
+    db = get_db()
+    booking = Booking.get_by_id(booking_id)
+    if not booking or str(booking.student_id) != str(current_user.id):
+        flash("Booking not found.", "danger")
+        return redirect(url_for("student.dashboard"))
+    class_info = ClassModel.get_by_id(booking.class_id)
+    teacher = Teacher.get_by_id(booking.teacher_id) if class_info else None
+    teacher_user = User.get_by_id(teacher.user_id) if teacher else None
+    teacher_name = teacher_user.profile["name"] if teacher_user else "Teacher"
+    return render_template(
+        "student/confirmation.html",
+        booking=booking,
+        class_info=class_info,
+        teacher_name=teacher_name
+    )
 
 @student_bp.route("/my-bookings")
 @login_required
@@ -281,6 +323,8 @@ def my_bookings():
         return redirect(url_for("auth.dashboard_redirect"))
 
     db = get_db()
+    active_filter = request.args.get("filter", "all").strip().lower()
+
     # Find bookings
     bookings_cursor = db.bookings.find({"student_id": ObjectId(current_user.id)}).sort("created_at", -1)
     bookings_list = []
@@ -312,4 +356,41 @@ def my_bookings():
         bk["id"] = str(bk["_id"])
         bookings_list.append(bk)
 
-    return render_template("student/my_bookings.html", bookings=bookings_list)
+    # Filter bookings list
+    filtered_bookings = []
+    today_str = datetime.date.today().isoformat()
+    for bk in bookings_list:
+        if active_filter == "upcoming":
+            if bk["status"] == "confirmed" and bk["class_date"] >= today_str:
+                filtered_bookings.append(bk)
+        elif active_filter == "past":
+            if bk["status"] == "completed" or (bk["status"] == "confirmed" and bk["class_date"] < today_str):
+                filtered_bookings.append(bk)
+        elif active_filter == "cancelled":
+            if bk["status"] == "cancelled":
+                filtered_bookings.append(bk)
+        else:
+            filtered_bookings.append(bk)
+
+    return render_template("student/booking_history.html", bookings=filtered_bookings, active_filter=active_filter)
+
+@student_bp.route("/wallet")
+@login_required
+def wallet():
+    if current_user.role != "student":
+        return redirect(url_for("auth.dashboard_redirect"))
+    db = get_db()
+    # Fetch user transactions
+    tx_cursor = db.transactions.find({"user_id": ObjectId(current_user.id)}).sort("created_at", -1)
+    transactions_list = []
+    for tx in tx_cursor:
+        tx["id"] = str(tx["_id"])
+        transactions_list.append(tx)
+    return render_template("student/wallet.html", transactions=transactions_list)
+
+@student_bp.route("/profile")
+@login_required
+def profile():
+    if current_user.role != "student":
+        return redirect(url_for("auth.dashboard_redirect"))
+    return render_template("student/profile.html", current_user=current_user)

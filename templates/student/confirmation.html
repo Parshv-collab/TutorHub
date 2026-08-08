@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+
+{% block title %}Booking Confirmed - {{ config.SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="auth-container glass-card text-center" style="max-width: 600px; margin: 3rem auto; padding: 3.5rem;" class="animate-fade-in">
+    <div style="font-size: 4.5rem; color: var(--secondary-color); margin-bottom: 1.5rem;">
+        <i class="fa-solid fa-circle-check"></i>
+    </div>
+
+    <h1 style="font-size: 2.25rem; font-weight: 800; color: var(--text-primary); margin-bottom: 0.5rem;">
+        Booking Confirmed!
+    </h1>
+    <p style="color: var(--text-secondary); font-size: 1.1rem; margin-bottom: 2.5rem;">
+        Your slot has been secured. A notification has been sent to your instructor.
+    </p>
+
+    <!-- Booking Summary Details -->
+    <div style="background-color: var(--bg-primary); border: 1px solid var(--border-color); border-radius: var(--border-radius-md); padding: 2rem; text-align: left; margin-bottom: 2.5rem;">
+        <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+            Session Summary
+        </h3>
+
+        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; font-size: 0.95rem; line-height: 1.6;">
+            <div>
+                <span style="color: var(--text-secondary); font-weight: 500;">Subject & Type:</span>
+                <p style="font-weight: 700; color: var(--text-primary); margin-top: 0.15rem;">
+                    {{ class_info.subject }} ({{ class_info.class_type }})
+                </p>
+            </div>
+            <div>
+                <span style="color: var(--text-secondary); font-weight: 500;">Instructor:</span>
+                <p style="font-weight: 700; color: var(--text-primary); margin-top: 0.15rem;">
+                    {{ teacher_name }}
+                </p>
+            </div>
+            <div>
+                <span style="color: var(--text-secondary); font-weight: 500;">Date:</span>
+                <p style="font-weight: 700; color: var(--text-primary); margin-top: 0.15rem;">
+                    <i class="fa-regular fa-calendar"></i> {{ class_info.date }}
+                </p>
+            </div>
+            <div>
+                <span style="color: var(--text-secondary); font-weight: 500;">Time:</span>
+                <p style="font-weight: 700; color: var(--text-primary); margin-top: 0.15rem;">
+                    <i class="fa-regular fa-clock"></i> {{ class_info.time }}
+                </p>
+            </div>
+        </div>
+
+        <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 1.5rem 0;">
+
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="color: var(--text-secondary); font-weight: 500;">Wallet Points Deducted:</span>
+            <strong style="font-size: 1.2rem; color: var(--primary-color);">{{ booking.points_used }} pts</strong>
+        </div>
+    </div>
+
+    <!-- Actions -->
+    <div style="display: flex; gap: 1.25rem;">
+        <a href="{{ url_for('student.dashboard') }}" class="btn-secondary" style="flex: 1; justify-content: center; padding: 0.85rem;">
+            {{ config.LABELS.back_to_dashboard }}
+        </a>
+        <a href="{{ url_for('student.my_bookings') }}" class="btn-primary" style="flex: 1.2; justify-content: center; padding: 0.85rem;">
+            View Bookings <i class="fa-solid fa-arrow-right"></i>
+        </a>
+    </div>
+</div>
+{% endblock %}

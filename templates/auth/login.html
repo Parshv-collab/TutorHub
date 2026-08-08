@@ -6,35 +6,36 @@
 <div class="auth-page-wrapper">
     <div class="auth-container glass-card animate-fade-in" style="padding: 3.5rem;">
         <div class="auth-header" style="text-align: center; margin-bottom: 2.5rem;">
-            <div style="font-size: 2.5rem; color: var(--primary-color); margin-bottom: 0.5rem;"><i class="fa-solid fa-graduation-cap"></i></div>
-            <h1 style="font-size: 2rem; font-weight: 800; letter-spacing: -0.04em;">TutorHub</h1>
-            <p style="color: var(--text-secondary); font-size: 1rem; margin-top: 0.5rem; margin-bottom: 0;">Sign in to continue your learning journey.</p>
+            <div style="font-size: 2.5rem; color: var(--primary-color); margin-bottom: 0.5rem;">{{ config.SITE_LOGO }}</div>
+            <h1 style="font-size: 2rem; font-weight: 800; letter-spacing: -0.04em;">{{ config.SITE_NAME }}</h1>
+            <p style="color: var(--text-secondary); font-size: 1rem; margin-top: 0.5rem; margin-bottom: 0;">{{ config.LABELS.login_subtitle }}</p>
         </div>
 
         <form method="POST" action="{{ url_for('auth.login') }}">
             <div class="form-group" style="margin-bottom: 1.5rem;">
-                <label for="email">Username or Email</label>
-                <input type="text" id="email" name="email" class="form-control" placeholder="Enter username or email" required>
+                <label for="email">{{ config.LABELS.username_label }} or {{ config.LABELS.email_address }}</label>
+                <input type="text" id="email" name="email" class="form-control" placeholder="{{ config.LABELS.enter_username }}" required>
             </div>
 
             <div class="form-group" style="margin-bottom: 1.5rem;">
-                <label for="password">Password</label>
-                <input type="password" id="password" name="password" class="form-control" placeholder="••••••••" required>
+                <label for="password">{{ config.LABELS.password_label }}</label>
+                <input type="password" id="password" name="password" class="form-control" placeholder="{{ config.LABELS.enter_password }}" required>
             </div>
 
             <div style="text-align: right; margin-bottom: 2rem;">
-                <a href="{{ url_for('auth.forgot_password') }}" style="font-size: 0.88rem; color: var(--text-secondary);">Forgot Password?</a>
+                <a href="{{ url_for('auth.forgot_password') }}" style="font-size: 0.88rem; color: var(--text-secondary);">{{ config.LABELS.forgot_password_link }}</a>
             </div>
 
             <button type="submit" class="btn-primary" style="width: 100%; justify-content: center; padding: 1rem; font-size: 1.05rem; border-radius: var(--border-radius-md);">
-                Sign In <i class="fa-solid fa-arrow-right-to-bracket"></i>
+                {{ config.LABELS.login_button }}
             </button>
         </form>
 
         <div style="text-align: center; margin-top: 2.5rem; border-top: 1px solid var(--border-color); padding-top: 1.5rem;">
-            <span style="color: var(--text-secondary); font-size: 0.95rem;">New to TutorHub? </span>
-            <a href="{{ url_for('auth.register') }}" style="font-weight: 600;">Create account</a>
+            <span style="color: var(--text-secondary); font-size: 0.95rem;">{{ config.LABELS.new_to_tutorhub }} </span>
+            <a href="{{ url_for('auth.register') }}" style="font-weight: 600;">{{ config.LABELS.create_account_link }}</a>
         </div>
+
     </div>
 </div>
 {% endblock %}

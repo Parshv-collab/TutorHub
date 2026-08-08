@@ -45,21 +45,24 @@
                                 <span class="badge badge-success"><i class="fa-solid fa-circle-check"></i> Active</span>
                             {% endif %}
                         </td>
-                        <td style="text-align: right;">
+                        <td style="text-align: right; display: flex; gap: 0.5rem; justify-content: flex-end; align-items: center;">
+                            <a href="{{ url_for('admin.edit_user', user_id=u.id) }}" class="btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; border: 1px solid var(--border-color); text-decoration: none;">
+                                Edit <i class="fa-solid fa-user-pen"></i>
+                            </a>
                             {% if current_user.id != u.id %}
                                 <form method="POST" action="{{ url_for('admin.toggle_user_status', user_id=u.id) }}" style="display: inline-block;" onsubmit="return confirm('Are you sure you want to toggle status for {{ u.username }}?');">
                                     {% if u.is_disabled %}
                                         <button type="submit" class="btn-primary" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; background-color: var(--secondary-color); box-shadow: none;">
-                                            Restore Access <i class="fa-solid fa-user-check"></i>
+                                            Restore <i class="fa-solid fa-user-check"></i>
                                         </button>
                                     {% else %}
                                         <button type="submit" class="btn-danger" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; background-color: var(--danger-color); box-shadow: none;">
-                                            Restrict User <i class="fa-solid fa-user-slash"></i>
+                                            Restrict <i class="fa-solid fa-user-slash"></i>
                                         </button>
                                     {% endif %}
                                 </form>
                             {% else %}
-                                <span style="font-size: 0.85rem; color: var(--text-secondary); font-style: italic;">Self (Admin)</span>
+                                <span style="font-size: 0.85rem; color: var(--text-secondary); font-style: italic;">Self</span>
                             {% endif %}
                         </td>
                     </tr>
