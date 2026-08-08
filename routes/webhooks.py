@@ -22,7 +22,7 @@ def buy_points():
             flash("Invalid package amount selected.", "danger")
             return redirect(url_for("payment.buy_points"))
 
-        points_to_credit = amount // 10
+        points_to_credit = amount
         order = create_razorpay_order(amount)
 
         # We will render the script payload or pass it to buy_points.html

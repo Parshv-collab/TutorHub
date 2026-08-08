@@ -20,3 +20,5 @@ class Config:
 
     # Enables test booking mock slots without requiring Google Calendar integration setup
     IS_TEST = os.environ.get("IS_TEST", "True").lower() == "true"
+
+    MEET_LINK = os.environ.get("MEET_LINK", "https://meet.google.com/abc-defg-hij")

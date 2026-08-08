@@ -15,7 +15,7 @@ teacher_bp = Blueprint("teacher", __name__)
 @teacher_bp.route("/dashboard")
 @login_required
 def dashboard():
-    if current_user.role != "teacher":
+    if current_user.role not in ["teacher", "admin"]:
         return redirect(url_for("auth.dashboard_redirect"))
 
     teacher = Teacher.get_by_user_id(current_user.id)
@@ -28,7 +28,7 @@ def dashboard():
 @teacher_bp.route("/manage-classes", methods=["GET", "POST"])
 @login_required
 def manage_classes():
-    if current_user.role != "teacher":
+    if current_user.role not in ["teacher", "admin"]:
         return redirect(url_for("auth.dashboard_redirect"))
 
     teacher = Teacher.get_by_user_id(current_user.id)
@@ -48,7 +48,7 @@ def manage_classes():
 
         # Timing validation
         if not validate_class_timing(time):
-            flash("Classes can only be created between 5:00 AM and 12:00 PM.", "danger")
+            flash("Invalid start time selected.", "danger")
             return redirect(url_for("teacher.manage_classes"))
 
         # Subject is Math only
@@ -82,7 +82,7 @@ def manage_classes():
 @teacher_bp.route("/earnings")
 @login_required
 def earnings():
-    if current_user.role != "teacher":
+    if current_user.role not in ["teacher", "admin"]:
         return redirect(url_for("auth.dashboard_redirect"))
 
     teacher = Teacher.get_by_user_id(current_user.id)
@@ -106,7 +106,7 @@ def earnings():
 @teacher_bp.route("/complete-class/<class_id>", methods=["POST"])
 @login_required
 def complete_class(class_id):
-    if current_user.role != "teacher":
+    if current_user.role not in ["teacher", "admin"]:
         return redirect(url_for("auth.dashboard_redirect"))
 
     teacher = Teacher.get_by_user_id(current_user.id)

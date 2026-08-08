@@ -24,7 +24,7 @@ def ensure_hardcoded_admin_exists():
         from bson import ObjectId
         teacher_model = Teacher.create_teacher(
             user_id=ObjectId(user.id),
-            subjects=["Math", "Science"],
+            subjects=["Math"],
             bio="Master Administrator and Certified Instructor",
             hourly_rate=15,
             qualification="Master Administrator & Scholar"
@@ -189,15 +189,17 @@ def forgot_password():
         return redirect(url_for("auth.dashboard_redirect"))
 
     if request.method == "POST":
-        email = request.form.get("email", "").lower().strip()
-        if not email:
-            flash("Please enter your registered email address.", "danger")
+        username = request.form.get("username", "").strip()
+        if not username:
+            flash("Please enter your registered username.", "danger")
             return render_template("auth/forgot_password.html")
 
-        user = User.get_by_email(email)
+        user = User.get_by_username(username)
         if not user:
-            flash("No account registered with this email address.", "danger")
+            flash("No account registered with this username.", "danger")
             return render_template("auth/forgot_password.html")
+
+        email = user.email
 
         # Generate 6-digit OTP
         import random
@@ -224,7 +226,7 @@ def forgot_password():
         from utils.email_utils import send_otp_email
         send_otp_email(email, otp_code)
 
-        flash("A secure 6-digit One-Time Password (OTP) has been sent to your email. It will expire in 10 minutes.", "success")
+        flash("A secure 6-digit One-Time Password (OTP) has been sent to your connected email. It will expire in 10 minutes.", "success")
         return redirect(url_for("auth.reset_password", email=email))
 
     return render_template("auth/forgot_password.html")

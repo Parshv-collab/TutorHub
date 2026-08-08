@@ -39,6 +39,10 @@
                         <a href="{{ url_for('admin.transactions') }}" class="nav-btn">Transactions</a>
                         <a href="{{ url_for('admin.pending_teachers') }}" class="nav-btn">Verifications</a>
                         <a href="{{ url_for('admin.refund') }}" class="nav-btn">Refunds</a>
+                        <!-- Teacher Panel options since Admin is also a teacher -->
+                        <a href="{{ url_for('teacher.dashboard') }}" class="nav-btn"><i class="fa-solid fa-table-columns"></i> Teacher Dashboard</a>
+                        <a href="{{ url_for('teacher.manage_classes') }}" class="nav-btn"><i class="fa-solid fa-chalkboard-user"></i> Manage Classes</a>
+                        <a href="{{ url_for('teacher.earnings') }}" class="nav-btn"><i class="fa-solid fa-coins"></i> Earnings</a>
                     {% elif current_user.role == 'ngo_partner' %}
                         <a href="{{ url_for('ngo.dashboard') }}" class="nav-btn"><i class="fa-solid fa-handshake-angle"></i> NGO Portal</a>
                     {% endif %}

@@ -54,7 +54,7 @@ def dashboard():
                         "date": "2026-12-18",
                         "time": "11:00",
                         "class_type": "Group",
-                        "subject": "Science",
+                        "subject": "Math",
                         "board": "ICSE",
                         "points_required": 5,
                         "current_students": 0,
@@ -164,6 +164,12 @@ def dashboard():
 @student_bp.route("/book/<class_id>", methods=["GET", "POST"])
 @login_required
 def book_class(class_id):
+    from config import Config
+    from services.razorpay import create_razorpay_order, verify_payment_signature
+    from werkzeug.utils import secure_filename
+    import uuid
+    import os
+
     if current_user.role != "student":
         return redirect(url_for("auth.dashboard_redirect"))
 
@@ -178,14 +184,38 @@ def book_class(class_id):
     teacher_name = teacher_user.profile["name"] if teacher_user else "Teacher"
     teacher_qualification = teacher.qualification if (teacher and hasattr(teacher, 'qualification')) else "Certified Tutor"
 
+    # Generate a Razorpay order for direct payment
+    order = create_razorpay_order(cls.points_required)
+
     if request.method == "POST":
         query = request.form.get("query", "").strip()
-        photo_url = request.form.get("photo_url", "").strip()
         request_id = request.form.get("request_id", "").strip()
+        payment_method = request.form.get("payment_method", "wallet").strip()
 
         if not query:
             flash("Please enter a query or topic description.", "danger")
-            return render_template("student/book_class.html", cls=cls, teacher_name=teacher_name, request_id=request_id or generate_request_id())
+            return render_template(
+                "student/book_class.html",
+                cls=cls,
+                teacher_name=teacher_name,
+                teacher_qualification=teacher_qualification,
+                request_id=request_id or generate_request_id(),
+                order=order,
+                razorpay_key_id=Config.RAZORPAY_KEY_ID
+            )
+
+        # Handle optional local file upload
+        photo_url = ""
+        photo_file = request.files.get("photo_file")
+        if photo_file and photo_file.filename != '':
+            uploads_dir = os.path.join(current_app.root_path, "static", "uploads")
+            if not os.path.exists(uploads_dir):
+                os.makedirs(uploads_dir)
+            filename = secure_filename(photo_file.filename)
+            unique_filename = f"{uuid.uuid4().hex}_{filename}"
+            file_path = os.path.join(uploads_dir, unique_filename)
+            photo_file.save(file_path)
+            photo_url = url_for("static", filename=f"uploads/{unique_filename}")
 
         # Prevent double-booking / idempotency check
         if request_id:
@@ -194,18 +224,47 @@ def book_class(class_id):
                 flash("This booking request was already processed.", "info")
                 return redirect(url_for("student.my_bookings"))
 
-        # Class timing validation (5:00 AM to 12:00 PM only)
+        # Class timing validation
         # timing input format validation
         if not validate_class_timing(cls.time):
-            flash("Classes can only be booked between 5:00 AM and 12:00 PM.", "danger")
+            flash("Invalid class start time.", "danger")
             return redirect(url_for("student.dashboard"))
 
-        # Check wallet balance
         required_points = cls.points_required
         student_user = User.get_by_id(current_user.id)
-        if student_user.wallet.get("points", 0) < required_points:
-            flash("Insufficient wallet points. Please buy points to proceed.", "danger")
-            return redirect(url_for("student.buy_points"))
+
+        # Handle payments and ensure balance never goes negative
+        if payment_method == "razorpay":
+            payment_id = request.form.get("razorpay_payment_id", "").strip()
+            order_id = request.form.get("razorpay_order_id", "").strip()
+            signature = request.form.get("razorpay_signature", "").strip()
+
+            try:
+                is_valid = verify_payment_signature(payment_id, order_id, signature)
+                if not is_valid:
+                    raise ValueError("Payment signature verification failed.")
+            except Exception as e:
+                flash(f"Payment Verification Failed: {str(e)}", "danger")
+                return redirect(url_for("student.book_class", class_id=class_id))
+
+            # Credit points to wallet first to avoid any negative balance
+            student_user.update_wallet(required_points)
+
+            # Record points purchase transaction
+            Transaction.create_transaction(
+                user_id=student_user.id,
+                type_str="points_purchase",
+                points=required_points,
+                amount=required_points, # 1 point = 1 rupee
+                razorpay_received=required_points * 0.98,
+                razorpay_order_id=order_id,
+                status="success"
+            )
+        else:
+            # Wallet points option
+            if student_user.wallet.get("points", 0) < required_points:
+                flash("Insufficient wallet points. Please pay directly or buy points.", "danger")
+                return redirect(url_for("student.book_class", class_id=class_id))
 
         # Check if student is already booked for this class
         db = get_db()
@@ -215,10 +274,11 @@ def book_class(class_id):
             "status": "confirmed"
         })
         if existing_booking:
+            # If they paid via Razorpay, we've already credited the points, so they keep the points and we alert them.
             flash("You have already booked this class.", "warning")
             return redirect(url_for("student.my_bookings"))
 
-        # Deduct points from student's wallet
+        # Deduct points from student's wallet (This is safe and won't go negative since we verified wallet or credited points)
         student_user.update_wallet(-required_points)
 
         # Log transaction for point deduction
@@ -264,7 +324,15 @@ def book_class(class_id):
         flash("Class booked successfully! Added to your schedule.", "success")
         return redirect(url_for("student.my_bookings", success="true"))
 
-    return render_template("student/book_class.html", cls=cls, teacher_name=teacher_name, teacher_qualification=teacher_qualification, request_id=generate_request_id())
+    return render_template(
+        "student/book_class.html",
+        cls=cls,
+        teacher_name=teacher_name,
+        teacher_qualification=teacher_qualification,
+        request_id=generate_request_id(),
+        order=order,
+        razorpay_key_id=Config.RAZORPAY_KEY_ID
+    )
 
 @student_bp.route("/my-bookings")
 @login_required
@@ -304,4 +372,6 @@ def my_bookings():
         bk["id"] = str(bk["_id"])
         bookings_list.append(bk)
 
-    return render_template("student/my_bookings.html", bookings=bookings_list)
+    from config import Config
+    meet_link = Config.MEET_LINK
+    return render_template("student/my_bookings.html", bookings=bookings_list, meet_link=meet_link)
