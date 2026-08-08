@@ -1,0 +1,125 @@
+{% extends 'admin/admin_base.html' %}
+
+{% block title %}Manage Classes - TutorHub{% endblock %}
+
+{% block admin_content %}
+<div class="dashboard-header" style="margin-bottom: 2rem;">
+    <div>
+        <h1>📚 Class Management</h1>
+        <p style="color: var(--text-secondary);">Oversee, cancel, or delete class listings scheduled across the platform.</p>
+    </div>
+</div>
+
+<div class="glass-card" style="padding: 2rem; margin-bottom: 2rem;">
+    <form method="GET" action="{{ url_for('admin.classes') }}" style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: center;">
+        <div style="flex: 1; min-width: 250px;">
+            <input type="text" name="search" class="form-control" placeholder="Search by teacher name, username, subject, topic..." value="{{ search }}">
+        </div>
+        <div style="width: 200px;">
+            <select name="status" class="form-control">
+                <option value="all" {% if status == 'all' %}selected{% endif %}>All Statuses</option>
+                <option value="available" {% if status == 'available' %}selected{% endif %}>Available</option>
+                <option value="booked" {% if status == 'booked' %}selected{% endif %}>Fully Booked</option>
+                <option value="completed" {% if status == 'completed' %}selected{% endif %}>Completed Only</option>
+                <option value="cancelled" {% if status == 'cancelled' %}selected{% endif %}>Cancelled Only</option>
+            </select>
+        </div>
+        <button type="submit" class="btn-primary" style="padding: 0.8rem 1.5rem; font-size: 0.9rem;">
+            Filter <i class="fa-solid fa-filter"></i>
+        </button>
+        {% if search or status != 'all' %}
+            <a href="{{ url_for('admin.classes') }}" class="btn-secondary" style="padding: 0.8rem 1.5rem; font-size: 0.9rem; text-decoration: none;">
+                Clear
+            </a>
+        {% endif %}
+    </form>
+</div>
+
+{% if classes %}
+    <div class="glass-card" style="padding: 2rem;">
+        <div class="table-responsive">
+            <table class="custom-table" style="margin-top: 0;">
+                <thead>
+                    <tr>
+                        <th>Date & Time</th>
+                        <th>Teacher</th>
+                        <th>Subject</th>
+                        <th>Type</th>
+                        <th>Pricing</th>
+                        <th>Bookings</th>
+                        <th>Status</th>
+                        <th style="text-align: right;">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in classes %}
+                        <tr>
+                            <td>
+                                <div style="font-weight: 700;">{{ c.date }}</div>
+                                <div style="color: var(--text-secondary); font-size: 0.8rem;">{{ c.time }}</div>
+                            </td>
+                            <td><strong>{{ c.teacher_name }}</strong></td>
+                            <td><span class="badge badge-primary" style="font-size: 0.75rem;">{{ c.subject }}</span></td>
+                            <td>
+                                <span class="badge {% if c.class_type == '1-on-1' %}badge-primary{% else %}badge-success{% endif %}">
+                                    {{ c.class_type }}
+                                </span>
+                            </td>
+                            <td><strong>{{ c.points_required }} pts</strong></td>
+                            <td><strong>{{ c.current_students }} / {{ c.max_students }}</strong></td>
+                            <td>
+                                {% if c.status == 'available' %}
+                                    <span class="badge badge-success">Available</span>
+                                {% elif c.status == 'booked' %}
+                                    <span class="badge badge-primary">Booked</span>
+                                {% elif c.status == 'completed' %}
+                                    <span class="badge" style="background-color: var(--success-bg); color: var(--secondary-color);">Completed</span>
+                                {% elif c.status == 'cancelled' %}
+                                    <span class="badge" style="background-color: var(--danger-bg); color: var(--danger-color);">Cancelled</span>
+                                {% else %}
+                                    <span class="badge badge-warning">{{ c.status }}</span>
+                                {% endif %}
+                            </td>
+                            <td style="text-align: right;">
+                                <div style="display: flex; gap: 0.5rem; justify-content: flex-end; align-items: center;">
+                                    <a href="{{ url_for('admin.class_detail', class_id=c.id) }}" class="btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; border: 1px solid var(--border-color); text-decoration: none;">
+                                        Details <i class="fa-solid fa-circle-info"></i>
+                                    </a>
+                                    {% if c.status != 'cancelled' and c.status != 'completed' %}
+                                        <form method="POST" action="{{ url_for('admin.cancel_class', class_id=c.id) }}" style="display: inline-block;" onsubmit="return confirm('Are you sure you want to cancel this class and refund points to booked students?');">
+                                            <button type="submit" class="btn-danger" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; background-color: var(--danger-color); box-shadow: none;">
+                                                Cancel <i class="fa-solid fa-ban"></i>
+                                            </button>
+                                        </form>
+                                    {% endif %}
+                                    <form method="POST" action="{{ url_for('admin.delete_class', class_id=c.id) }}" style="display: inline-block;" onsubmit="return confirm('⚠️ DANGER\n\nAre you sure you want to permanently delete this class? This action cannot be undone!');">
+                                        <button type="submit" class="btn-danger" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; background-color: #333; color: white !important; box-shadow: none;">
+                                            Delete <i class="fa-solid fa-trash-can"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if total_pages > 1 %}
+            <div style="display: flex; justify-content: center; gap: 0.5rem; margin-top: 2rem;">
+                {% for p in range(1, total_pages + 1) %}
+                    <a href="{{ url_for('admin.classes', page=p, status=status, search=search) }}" class="btn-secondary {% if p == page %}active{% endif %}" style="padding: 0.5rem 1rem; font-size: 0.85rem; text-decoration: none; min-width: 40px; text-align: center; {% if p == page %}background-color: var(--primary-color); color: white;{% endif %}">
+                        {{ p }}
+                    </a>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </div>
+{% else %}
+    <div class="glass-card" style="text-align: center; padding: 4rem 2rem;">
+        <i class="fa-solid fa-calendar-xmark" style="font-size: 3rem; color: var(--text-secondary); margin-bottom: 1.5rem;"></i>
+        <h3>No Classes Found</h3>
+        <p style="color: var(--text-secondary); margin-top: 0.5rem;">Try modifying your search or status filter options.</p>
+    </div>
+{% endif %}
+{% endblock %}

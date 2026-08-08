@@ -1,16 +1,16 @@
-{% extends 'base.html' %}
+{% extends 'admin/admin_base.html' %}
 
 {% block title %}All Users - TutorHub{% endblock %}
 
-{% block content %}
-<div class="dashboard-header">
+{% block admin_content %}
+<div class="dashboard-header" style="margin-bottom: 2rem;">
     <div>
         <h1>Platform Registered Users</h1>
         <p style="color: var(--text-secondary);">Direct access directory of active accounts registered under TutorHub</p>
     </div>
 </div>
 
-<div class="glass-card">
+<div class="glass-card" style="padding: 2rem;">
     <div class="table-responsive">
         <table class="custom-table" style="margin-top: 0;">
             <thead>

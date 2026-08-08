@@ -17,7 +17,7 @@
     <header class="navbar">
         <div class="navbar-container">
             <a href="/" class="brand">
-                <i class="fa-solid fa-graduation-cap"></i> <span>TutorHub</span>
+                <span>{{ config.SITE_LOGO or '📚' }}</span> <span>{{ config.SITE_NAME or 'TutorHub' }}</span>
             </a>
 
             <nav class="nav-links">
@@ -35,12 +35,6 @@
                         <a href="{{ url_for('teacher.earnings') }}" class="nav-btn"><i class="fa-solid fa-coins"></i> Earnings</a>
                     {% elif current_user.role == 'admin' %}
                         <a href="{{ url_for('admin.dashboard') }}" class="nav-btn"><i class="fa-solid fa-gauge"></i> Admin Panel</a>
-                        <a href="{{ url_for('teacher.manage_classes') }}" class="nav-btn"><i class="fa-solid fa-chalkboard-user"></i> Manage Classes</a>
-                        <a href="{{ url_for('teacher.earnings') }}" class="nav-btn"><i class="fa-solid fa-coins"></i> Earnings</a>
-                        <a href="{{ url_for('admin.users') }}" class="nav-btn">Users</a>
-                        <a href="{{ url_for('admin.transactions') }}" class="nav-btn">Transactions</a>
-                        <a href="{{ url_for('admin.pending_teachers') }}" class="nav-btn">Verifications</a>
-                        <a href="{{ url_for('admin.refund') }}" class="nav-btn">Refunds</a>
                     {% elif current_user.role == 'ngo_partner' %}
                         <a href="{{ url_for('ngo.dashboard') }}" class="nav-btn"><i class="fa-solid fa-handshake-angle"></i> NGO Portal</a>
                     {% endif %}
@@ -77,7 +71,7 @@
 
     <footer class="footer">
         <div class="footer-container">
-            <p>&copy; 2026 TutorHub. Built with elegance and performance.</p>
+            <p>&copy; 2026 {{ config.SITE_NAME or 'TutorHub' }}. Built with elegance and performance.</p>
             <div class="footer-links">
                 <a href="#ngo-info" class="ngo-link-footer" onclick="openNgoModal()"><i class="fa-solid fa-heart text-danger"></i> NGO Impact Tracking</a>
             </div>

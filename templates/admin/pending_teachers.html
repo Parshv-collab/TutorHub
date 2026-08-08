@@ -1,9 +1,9 @@
-{% extends 'base.html' %}
+{% extends 'admin/admin_base.html' %}
 
 {% block title %}Verify Teachers - TutorHub{% endblock %}
 
-{% block content %}
-<div class="dashboard-header">
+{% block admin_content %}
+<div class="dashboard-header" style="margin-bottom: 2rem;">
     <div>
         <h1>Pending Teacher Verifications</h1>
         <p style="color: var(--text-secondary);">Verify educator credentials and authorize class creation capabilities</p>
@@ -11,7 +11,7 @@
 </div>
 
 {% if teachers %}
-    <div class="glass-card">
+    <div class="glass-card" style="padding: 2rem;">
         <div class="table-responsive">
             <table class="custom-table" style="margin-top: 0;">
                 <thead>
@@ -36,14 +36,14 @@
                                     <span style="background-color: var(--border-color); font-size: 0.75rem; padding: 0.2rem 0.5rem; border-radius: 8px;">{{ s }}</span>
                                 {% endfor %}
                             </td>
-                            <td style="text-align: right; display: flex; justify-content: flex-end; gap: 0.5rem;">
+                            <td style="text-align: right; display: flex; justify-content: flex-end; gap: 0.5rem; align-items: center;">
                                 <form method="POST" action="{{ url_for('admin.approve_teacher', teacher_id=t.id) }}">
-                                    <button type="submit" class="btn-primary" style="background: var(--success-color); font-size: 0.8rem; padding: 0.4rem 0.8rem; border-radius: 12px;">
+                                    <button type="submit" class="btn-primary" style="background-color: var(--secondary-color); font-size: 0.8rem; padding: 0.4rem 0.8rem; border-radius: 12px; box-shadow: none;">
                                         Approve <i class="fa-solid fa-check"></i>
                                     </button>
                                 </form>
                                 <form method="POST" action="{{ url_for('admin.reject_teacher', teacher_id=t.id) }}">
-                                    <button type="submit" class="btn-danger" style="font-size: 0.8rem; padding: 0.4rem 0.8rem; border-radius: 12px;">
+                                    <button type="submit" class="btn-danger" style="font-size: 0.8rem; padding: 0.4rem 0.8rem; border-radius: 12px; box-shadow: none;">
                                         Reject <i class="fa-solid fa-xmark"></i>
                                     </button>
                                 </form>

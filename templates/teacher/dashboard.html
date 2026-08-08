@@ -11,6 +11,26 @@
     </div>
 </div>
 
+<!-- In-App Announcements / Notifications -->
+{% if announcements %}
+<div class="announcements-container animate-fade-in" style="margin-bottom: 3.5rem;">
+    {% for ann in announcements %}
+        <div class="glass-card" style="padding: 1.5rem 2rem; border-left: 5px solid var(--accent-color); margin-bottom: 1rem; border-radius: var(--border-radius-md); display: flex; align-items: flex-start; gap: 1rem; background-color: var(--warning-bg);">
+            <div style="font-size: 1.5rem; color: var(--accent-color); margin-top: 0.1rem;">
+                <i class="fa-solid fa-bullhorn"></i>
+            </div>
+            <div style="flex: 1;">
+                <h4 style="margin: 0 0 0.25rem 0; font-size: 1.1rem; color: var(--text-primary); font-weight: 700;">{{ ann.title }}</h4>
+                <p style="margin: 0; font-size: 0.95rem; color: var(--text-primary);">{{ ann.message }}</p>
+                <div style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.5rem; font-weight: 600;">
+                    <i class="fa-regular fa-clock"></i> Broadcast on {{ ann.created_at.strftime('%Y-%m-%d %H:%M') if ann.created_at else 'N/A' }}
+                </div>
+            </div>
+        </div>
+    {% endfor %}
+</div>
+{% endif %}
+
 <div class="dashboard-metrics animate-fade-in" style="margin-bottom: 4rem;">
     <!-- Metric Card 1: Earnings -->
     <div class="metric-card" style="flex-direction: column; align-items: flex-start; justify-content: space-between; min-height: 200px;">

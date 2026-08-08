@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+
+{% block title %}Admin Panel - TutorHub{% endblock %}
+
+{% block content %}
+<div class="admin-layout" style="display: flex; gap: 2.5rem; align-items: flex-start; min-height: 70vh;">
+    <!-- Admin Sidebar -->
+    <aside class="admin-sidebar glass-card" style="width: 300px; flex-shrink: 0; padding: 2rem; margin-bottom: 0;">
+        <h3 style="font-size: 1.1rem; margin-bottom: 1.5rem; text-transform: uppercase; letter-spacing: 1.2px; color: var(--text-secondary);"><i class="fa-solid fa-user-shield text-danger"></i> Admin Operations</h3>
+        <ul style="list-style: none; display: flex; flex-direction: column; gap: 0.75rem; padding: 0;">
+            <li>
+                <a href="{{ url_for('admin.dashboard') }}" class="sidebar-link {% if request.endpoint == 'admin.dashboard' %}active{% endif %}" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; border-radius: var(--border-radius-sm); font-weight: 600; font-size: 0.95rem; color: var(--text-primary); transition: var(--transition-smooth);">
+                     📊 Dashboard
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin.users') }}" class="sidebar-link {% if request.endpoint == 'admin.users' or request.endpoint == 'admin.edit_user' %}active{% endif %}" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; border-radius: var(--border-radius-sm); font-weight: 600; font-size: 0.95rem; color: var(--text-primary); transition: var(--transition-smooth);">
+                     👥 Manage Users
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin.teachers') }}" class="sidebar-link {% if request.endpoint == 'admin.teachers' or request.endpoint == 'admin.teacher_detail' or request.endpoint == 'admin.edit_teacher' %}active{% endif %}" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; border-radius: var(--border-radius-sm); font-weight: 600; font-size: 0.95rem; color: var(--text-primary); transition: var(--transition-smooth);">
+                     👨‍🏫 Teachers
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin.classes') }}" class="sidebar-link {% if request.endpoint == 'admin.classes' or request.endpoint == 'admin.class_detail' %}active{% endif %}" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; border-radius: var(--border-radius-sm); font-weight: 600; font-size: 0.95rem; color: var(--text-primary); transition: var(--transition-smooth);">
+                     📚 Classes
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin.analytics') }}" class="sidebar-link {% if request.endpoint == 'admin.analytics' %}active{% endif %}" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; border-radius: var(--border-radius-sm); font-weight: 600; font-size: 0.95rem; color: var(--text-primary); transition: var(--transition-smooth);">
+                     💰 Analytics
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin.announcements') }}" class="sidebar-link {% if request.endpoint == 'admin.announcements' or request.endpoint == 'admin.send_announcement' %}active{% endif %}" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; border-radius: var(--border-radius-sm); font-weight: 600; font-size: 0.95rem; color: var(--text-primary); transition: var(--transition-smooth);">
+                     📢 Announcements
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin.pending_teachers') }}" class="sidebar-link {% if request.endpoint == 'admin.pending_teachers' %}active{% endif %}" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; border-radius: var(--border-radius-sm); font-weight: 600; font-size: 0.95rem; color: var(--text-primary); transition: var(--transition-smooth);">
+                     ✓ Teacher Approvals
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin.transactions') }}" class="sidebar-link {% if request.endpoint == 'admin.transactions' %}active{% endif %}" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; border-radius: var(--border-radius-sm); font-weight: 600; font-size: 0.95rem; color: var(--text-primary); transition: var(--transition-smooth);">
+                     💸 Audit Transactions
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin.refund') }}" class="sidebar-link {% if request.endpoint == 'admin.refund' %}active{% endif %}" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; border-radius: var(--border-radius-sm); font-weight: 600; font-size: 0.95rem; color: var(--text-primary); transition: var(--transition-smooth);">
+                     🔄 Point Refunds
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin.settings') }}" class="sidebar-link {% if request.endpoint == 'admin.settings' %}active{% endif %}" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; border-radius: var(--border-radius-sm); font-weight: 600; font-size: 0.95rem; color: var(--text-primary); transition: var(--transition-smooth);">
+                     ⚙️ Settings
+                </a>
+            </li>
+        </ul>
+    </aside>
+
+    <!-- Main Content Area -->
+    <section class="admin-content" style="flex: 1; min-width: 0;">
+        {% block admin_content %}{% endblock %}
+    </section>
+</div>
+
+<style>
+    .sidebar-link {
+        text-decoration: none;
+    }
+    .sidebar-link:hover {
+        background-color: var(--border-color) !important;
+        transform: translateX(4px);
+    }
+    .sidebar-link.active {
+        background-color: var(--primary-color) !important;
+        color: #ffffff !important;
+    }
+    @media (max-width: 992px) {
+        .admin-layout {
+            flex-direction: column;
+        }
+        .admin-sidebar {
+            width: 100% !important;
+            margin-bottom: 2rem !important;
+        }
+    }
+</style>
+{% endblock %}

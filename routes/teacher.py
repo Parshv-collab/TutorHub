@@ -55,13 +55,17 @@ def dashboard():
     completed_classes_count = db.classes.count_documents({"teacher_id": ObjectId(teacher.id), "status": "completed"})
     active_bookings_count = db.bookings.count_documents({"teacher_id": ObjectId(teacher.id), "status": "confirmed"})
 
+    from models.notification import Notification
+    announcements = Notification.get_announcements_for_user("teacher")
+
     return render_template(
         "teacher/dashboard.html",
         teacher=teacher,
         current_user=current_user,
         created_classes_count=created_classes_count,
         completed_classes_count=completed_classes_count,
-        active_bookings_count=active_bookings_count
+        active_bookings_count=active_bookings_count,
+        announcements=announcements
     )
 
 @teacher_bp.route("/manage-classes", methods=["GET", "POST"])

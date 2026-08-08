@@ -1,0 +1,162 @@
+{% extends 'admin/admin_base.html' %}
+
+{% block title %}Class Details - TutorHub{% endblock %}
+
+{% block admin_content %}
+<div class="dashboard-header" style="margin-bottom: 2rem;">
+    <div>
+        <a href="{{ url_for('admin.classes') }}" style="text-decoration: none; font-size: 0.9rem;"><i class="fa-solid fa-arrow-left"></i> Back to Classes</a>
+        <h1 style="margin-top: 0.5rem;">Class Detail Audit</h1>
+        <p style="color: var(--text-secondary);">Examine schedule configurations, topic descriptions, uploaded references, and student registration logs.</p>
+    </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 2fr; gap: 2.5rem; align-items: start;">
+    <!-- Left Column: Class Config Overview -->
+    <div class="glass-card" style="padding: 2.5rem; margin-bottom: 0;">
+        <h2 style="font-size: 1.3rem; margin-bottom: 1.5rem;"><i class="fa-solid fa-gear text-primary"></i> Configurations</h2>
+
+        <div style="display: flex; flex-direction: column; gap: 1.25rem; font-size: 0.95rem;">
+            <div>
+                <strong>Teacher:</strong>
+                <div style="color: var(--text-secondary); margin-top: 0.25rem;">
+                    {{ teacher_usr.profile.name or teacher_usr.username if teacher_usr else 'Unknown' }}
+                </div>
+            </div>
+            <div>
+                <strong>Subject & Board:</strong>
+                <div style="color: var(--text-secondary); margin-top: 0.25rem;">
+                    {{ cls.subject }} &bull; {{ cls.board }}
+                </div>
+            </div>
+            <div>
+                <strong>Date & Time Slot:</strong>
+                <div style="color: var(--text-secondary); margin-top: 0.25rem;">
+                    {{ cls.date }} @ {{ cls.time }}
+                </div>
+            </div>
+            <div>
+                <strong>Class Type & Pricing:</strong>
+                <div style="color: var(--text-secondary); margin-top: 0.25rem;">
+                    <span class="badge badge-primary">{{ cls.class_type }}</span> &bull; <strong>{{ cls.points_required }} points</strong> (₹{{ cls.points_required }})
+                </div>
+            </div>
+            <div>
+                <strong>Maximum Capacity:</strong>
+                <div style="color: var(--text-secondary); margin-top: 0.25rem;">
+                    {{ cls.current_students }} / {{ cls.max_students }} registered
+                </div>
+            </div>
+            <div>
+                <strong>Status:</strong>
+                <div style="margin-top: 0.25rem;">
+                    {% if cls.status == 'available' %}
+                        <span class="badge badge-success">Available</span>
+                    {% elif cls.status == 'booked' %}
+                        <span class="badge badge-primary">Booked</span>
+                    {% elif cls.status == 'completed' %}
+                        <span class="badge" style="background-color: var(--success-bg); color: var(--secondary-color);">Completed</span>
+                    {% elif cls.status == 'cancelled' %}
+                        <span class="badge" style="background-color: var(--danger-bg); color: var(--danger-color);">Cancelled</span>
+                    {% else %}
+                        <span class="badge badge-warning">{{ cls.status }}</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 0.5rem 0;">
+
+            <!-- Class Controls -->
+            <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                {% if cls.status != 'cancelled' and cls.status != 'completed' %}
+                    <form method="POST" action="{{ url_for('admin.cancel_class', class_id=cls.id) }}" onsubmit="return confirm('Are you sure you want to cancel this class and refund points to booked students?');">
+                        <button type="submit" class="btn-danger" style="width: 100%; justify-content: center; background-color: var(--danger-color); box-shadow: none;">
+                            Cancel Class & Refund <i class="fa-solid fa-ban"></i>
+                        </button>
+                    </form>
+                {% endif %}
+                <form method="POST" action="{{ url_for('admin.delete_class', class_id=cls.id) }}" onsubmit="return confirm('⚠️ DANGER\n\nAre you sure you want to permanently delete this class? This action cannot be undone!');">
+                    <button type="submit" class="btn-danger" style="width: 100%; justify-content: center; background-color: #333; color: white !important; box-shadow: none;">
+                        Delete Permanently <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Student Query and Bookings -->
+    <div style="display: flex; flex-direction: column; gap: 2rem;">
+        <!-- Reference Topic Query Card -->
+        <div class="glass-card" style="padding: 2rem; margin-bottom: 0;">
+            <h2 style="font-size: 1.3rem; margin-bottom: 1.25rem;"><i class="fa-solid fa-clipboard-question text-primary"></i> Topic Request & Query Details</h2>
+
+            {% if cls.query or cls.photo_url %}
+                <div style="font-size: 0.95rem; line-height: 1.6; display: flex; flex-direction: column; gap: 1.5rem;">
+                    {% if cls.query %}
+                        <div>
+                            <strong>Query/Description:</strong>
+                            <p style="margin-top: 0.5rem; background-color: var(--bg-primary); padding: 1rem 1.5rem; border-radius: var(--border-radius-md); color: var(--text-primary); font-style: italic;">
+                                "{{ cls.query }}"
+                            </p>
+                        </div>
+                    {% endif %}
+
+                    {% if cls.photo_url %}
+                        <div>
+                            <strong>Attached Reference Image:</strong>
+                            <div style="margin-top: 0.75rem;">
+                                <img src="{{ cls.photo_url }}" alt="Topic reference" style="max-width: 100%; max-height: 300px; border-radius: var(--border-radius-md); border: 1px solid var(--border-color); object-fit: contain;">
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+            {% else %}
+                <p style="text-align: center; color: var(--text-secondary); padding: 2.5rem 0; margin-bottom: 0;">No query details or reference attachments have been submitted for this class yet.</p>
+            {% endif %}
+        </div>
+
+        <!-- Bookings Directory Card -->
+        <div class="glass-card" style="padding: 2rem; margin-bottom: 0;">
+            <h2 style="font-size: 1.3rem; margin-bottom: 1.25rem;"><i class="fa-solid fa-address-book text-secondary"></i> Booked Student Directory</h2>
+
+            {% if bookings %}
+                <div class="table-responsive">
+                    <table class="custom-table" style="margin-top: 0;">
+                        <thead>
+                            <tr>
+                                <th>Student</th>
+                                <th>Contact details</th>
+                                <th>Booking Status</th>
+                                <th>Points Used</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for bk in bookings %}
+                                <tr>
+                                    <td><strong>{{ bk.student_name }}</strong></td>
+                                    <td>
+                                        <div style="font-size: 0.9rem;">{{ bk.student_email }}</div>
+                                        <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.15rem;">Phone: {{ bk.student_phone }}</div>
+                                    </td>
+                                    <td>
+                                        {% if bk.status == 'confirmed' %}
+                                            <span class="badge badge-success">Confirmed</span>
+                                        {% elif bk.status == 'completed' %}
+                                            <span class="badge" style="background-color: var(--success-bg); color: var(--secondary-color);">Completed</span>
+                                        {% else %}
+                                            <span class="badge" style="background-color: var(--danger-bg); color: var(--danger-color);">Cancelled</span>
+                                        {% endif %}
+                                    </td>
+                                    <td><strong style="color: var(--primary-color);">{{ bk.points_used }} pts</strong></td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p style="text-align: center; color: var(--text-secondary); padding: 2.5rem 0; margin-bottom: 0;">No bookings have been made for this class yet.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

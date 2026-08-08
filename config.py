@@ -166,3 +166,22 @@ class Config:
         elif class_type == "test":
             return Config.TEST_CLASS_COST
         return 0
+
+    @classmethod
+    def load_from_db(cls):
+        try:
+            from models import get_db
+            db = get_db()
+            settings = db.settings.find_one({"_id": "system_settings"})
+            if settings:
+                cls.POINTS_PER_RUPEE = int(settings.get("POINTS_PER_RUPEE", cls.POINTS_PER_RUPEE))
+                cls.ONE_ON_ONE_COST = int(settings.get("ONE_ON_ONE_COST", cls.ONE_ON_ONE_COST))
+                cls.GROUP_COST = int(settings.get("GROUP_COST", cls.GROUP_COST))
+                cls.ENABLE_TEST_BOOKINGS = bool(settings.get("ENABLE_TEST_BOOKINGS", cls.ENABLE_TEST_BOOKINGS))
+                cls.ENABLE_DIRECT_RAZORPAY = bool(settings.get("ENABLE_DIRECT_RAZORPAY", cls.ENABLE_DIRECT_RAZORPAY))
+                cls.ENABLE_NGO_PORTAL = bool(settings.get("ENABLE_NGO_PORTAL", cls.ENABLE_NGO_PORTAL))
+                cls.SITE_NAME = settings.get("SITE_NAME", cls.SITE_NAME)
+                cls.SITE_LOGO = settings.get("SITE_LOGO", cls.SITE_LOGO)
+                cls.SITE_TAGLINE = settings.get("SITE_TAGLINE", cls.SITE_TAGLINE)
+        except Exception:
+            pass

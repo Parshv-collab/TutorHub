@@ -1,0 +1,112 @@
+{% extends 'admin/admin_base.html' %}
+
+{% block title %}Revenue Analytics - TutorHub{% endblock %}
+
+{% block admin_content %}
+<div class="dashboard-header animate-fade-in" style="margin-bottom: 2rem;">
+    <div>
+        <p class="badge badge-warning" style="background-color: var(--success-bg); color: var(--secondary-color); border: 1px solid rgba(48,209,88,0.15);"><i class="fa-solid fa-coins"></i> FINANCIAL CONSOLE</p>
+        <h1 style="margin-top: 0.5rem; font-size: 2.25rem;">💰 Revenue Analytics</h1>
+        <p style="color: var(--text-secondary); margin-top: 0.25rem;">Review overall income generation, top earning educators, points circulation, and pending deposits.</p>
+    </div>
+</div>
+
+<div class="dashboard-metrics animate-fade-in" style="margin-bottom: 2.5rem;">
+    <!-- Metric 1: Total Revenue -->
+    <div class="metric-card" style="padding: 1.5rem 1.25rem; gap: 1rem;">
+        <div class="metric-icon green" style="width: 45px; height: 45px; font-size: 1.25rem;">
+            <i class="fa-solid fa-wallet"></i>
+        </div>
+        <div class="metric-details">
+            <h3 style="font-size: 1.4rem;">₹{{ total_revenue }}</h3>
+            <p style="font-size: 0.75rem;">Total Revenue (INR)</p>
+        </div>
+    </div>
+
+    <!-- Metric 2: Points in Circulation -->
+    <div class="metric-card" style="padding: 1.5rem 1.25rem; gap: 1rem;">
+        <div class="metric-icon blue" style="width: 45px; height: 45px; font-size: 1.25rem;">
+            <i class="fa-solid fa-coins"></i>
+        </div>
+        <div class="metric-details">
+            <h3 style="font-size: 1.4rem;">{{ points_in_circulation }} pts</h3>
+            <p style="font-size: 0.75rem;">Circulating Wallet Value</p>
+        </div>
+    </div>
+
+    <!-- Metric 3: Pending Transactions -->
+    <div class="metric-card" style="padding: 1.5rem 1.25rem; gap: 1rem;">
+        <div class="metric-icon yellow" style="width: 45px; height: 45px; font-size: 1.25rem;">
+            <i class="fa-solid fa-hourglass-half"></i>
+        </div>
+        <div class="metric-details">
+            <h3 style="font-size: 1.4rem;">{{ pending_tx_count }} orders</h3>
+            <p style="font-size: 0.75rem;">Unsettled Checkout Loads (₹{{ pending_amount }})</p>
+        </div>
+    </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2.5rem; align-items: start;" class="responsive-dashboard-grid animate-fade-in">
+    <!-- Top Earners (Revenue by Teacher) -->
+    <div class="glass-card" style="padding: 2.5rem; margin-bottom: 0;">
+        <h2 style="font-size: 1.4rem; margin-bottom: 0.5rem;"><i class="fa-solid fa-award text-accent"></i> Top Earning Teachers</h2>
+        <p style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 1.5rem;">Educator rankings organized by cumulative wallet points earned through completed sessions.</p>
+
+        {% if top_earners %}
+            <div style="display: flex; flex-direction: column; gap: 1rem;">
+                {% for te in top_earners %}
+                    <div style="display: flex; justify-content: space-between; align-items: center; background-color: var(--bg-primary); padding: 1rem 1.25rem; border-radius: var(--border-radius-md);">
+                        <div>
+                            <div style="font-weight: 700; color: var(--text-primary);">{{ te.name }}</div>
+                            <div style="font-size: 0.8rem; color: var(--text-secondary);">@{{ te.username }} &bull; {{ te.qualification }}</div>
+                        </div>
+                        <div style="text-align: right;">
+                            <div style="font-weight: 800; color: var(--secondary-color); font-size: 1.1rem;">{{ te.total_points }} pts</div>
+                            <div style="font-size: 0.75rem; color: var(--text-secondary);">{{ te.total_sessions }} sessions</div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p style="text-align: center; color: var(--text-secondary); padding: 2rem 0; margin-bottom: 0;">No teacher payouts recorded on the platform yet.</p>
+        {% endif %}
+    </div>
+
+    <!-- Monthly Revenue Trend -->
+    <div class="glass-card" style="padding: 2.5rem; margin-bottom: 0;">
+        <h2 style="font-size: 1.4rem; margin-bottom: 0.5rem;"><i class="fa-solid fa-chart-line text-primary"></i> Monthly Revenue Trend</h2>
+        <p style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 1.5rem;">Successful wallet point purchase amounts grouped month-by-month in Indian Rupees (INR).</p>
+
+        {% if trend %}
+            <div class="table-responsive">
+                <table class="custom-table" style="margin-top: 0;">
+                    <thead>
+                        <tr>
+                            <th>Month</th>
+                            <th style="text-align: right;">Revenue (INR)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for t in trend %}
+                            <tr>
+                                <td><strong>{{ t.month }}</strong></td>
+                                <td style="text-align: right; font-weight: 700; color: var(--primary-color);">₹{{ t.amount }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p style="text-align: center; color: var(--text-secondary); padding: 2rem 0; margin-bottom: 0;">No successful purchase transactions found to build trend analytics.</p>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+@media (max-width: 992px) {
+    .responsive-dashboard-grid {
+        grid-template-columns: 1fr !important;
+    }
+}
+</style>
+{% endblock %}

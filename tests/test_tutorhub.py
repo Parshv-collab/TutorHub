@@ -345,3 +345,113 @@ def test_user_disabling_and_restricted_landing_page(client):
     assert login_resp.status_code == 403
     assert b"Access Restricted" in login_resp.data
     assert b"contact admin" in login_resp.data or b"+91-9842" in login_resp.data
+
+def test_new_admin_features(client):
+    # Log in as hardcoded admin
+    client.post("/auth/login", data={
+        "email": "admin@tutorhub.com",
+        "password": "AdminPass123!"
+    })
+
+    db = get_db()
+
+    # Create a test teacher and student
+    teacher_user = User.create_user("teacher_test_feat", "teacher_test_feat@test.com", "pass123", "teacher", "Feat Teacher", "123")
+    student_user = User.create_user("student_test_feat", "student_test_feat@test.com", "pass123", "student", "Feat Student", "123")
+    student_user.update_wallet(100)
+
+    # 1. Test FULL TEACHER MANAGEMENT
+    # List teachers
+    t_list_resp = client.get("/admin/teachers")
+    assert t_list_resp.status_code == 200
+    assert b"Feat Teacher" in t_list_resp.data
+
+    # Edit teacher
+    teacher_model = Teacher.get_by_user_id(teacher_user.id)
+    assert teacher_model is not None
+    edit_resp = client.post(f"/admin/teachers/{teacher_model.id}/edit", data={
+        "qualification": "Master of feats",
+        "bio": "Feat-oriented bio description",
+        "hourly_rate": "25"
+    }, follow_redirects=True)
+    assert edit_resp.status_code == 200
+    assert b"Teacher details updated successfully" in edit_resp.data
+
+    # View teacher profile
+    t_profile_resp = client.get(f"/admin/teachers/{teacher_model.id}")
+    assert t_profile_resp.status_code == 200
+    assert b"Master of feats" in t_profile_resp.data
+
+    # Toggle teacher user account is_disabled status
+    toggle_resp = client.post(f"/admin/teachers/{teacher_model.id}/toggle", follow_redirects=True)
+    assert toggle_resp.status_code == 200
+    updated_teacher_user = User.get_by_id(teacher_user.id)
+    assert updated_teacher_user.is_disabled is True
+
+    # Restore teacher
+    client.post(f"/admin/teachers/{teacher_model.id}/toggle")
+
+    # 2. Test CLASS MANAGEMENT
+    # Create class
+    cls = ClassModel.create_class(
+        teacher_id=teacher_model.id,
+        date="2026-09-20",
+        time="10:00",
+        class_type="1-on-1",
+        board="CBSE",
+        points_required=20
+    )
+
+    # List classes with filters
+    classes_resp = client.get("/admin/classes?status=available")
+    assert classes_resp.status_code == 200
+    assert b"2026-09-20" in classes_resp.data
+
+    # View class details
+    cls_detail_resp = client.get(f"/admin/classes/{cls.id}")
+    assert cls_detail_resp.status_code == 200
+    assert b"10:00" in cls_detail_resp.data
+
+    # 3. Test REVENUE ANALYTICS
+    analytics_resp = client.get("/admin/analytics")
+    assert analytics_resp.status_code == 200
+    assert b"Revenue Analytics" in analytics_resp.data
+
+    # 4. Test ANNOUNCEMENTS
+    # Send announcement
+    ann_resp = client.post("/admin/announcements/send", data={
+        "target_role": "all",
+        "title": "Feat Title Announcement",
+        "message": "Feat Message Description"
+    }, follow_redirects=True)
+    assert ann_resp.status_code == 200
+    assert b"Feat Title Announcement" in ann_resp.data
+
+    # View announcements
+    view_ann_resp = client.get("/admin/announcements")
+    assert view_ann_resp.status_code == 200
+    assert b"Feat Title Announcement" in view_ann_resp.data
+
+    # 5. Test SYSTEM SETTINGS
+    # Update system settings
+    settings_resp = client.post("/admin/settings", data={
+        "site_name": "TutorFeatHub",
+        "site_logo": "✨",
+        "site_tagline": "Feature dynamic tagline!",
+        "points_per_rupee": "1",
+        "one_on_one_cost": "15",
+        "group_cost": "8",
+        "enable_test_bookings": "true",
+        "enable_ngo_portal": "true",
+        "enable_direct_razorpay": "false"
+    }, follow_redirects=True)
+    assert settings_resp.status_code == 200
+    assert b"System settings updated successfully" in settings_resp.data
+
+    # Check updated Config class values live
+    from config import Config
+    assert Config.SITE_NAME == "TutorFeatHub"
+    assert Config.SITE_LOGO == "✨"
+    assert Config.SITE_TAGLINE == "Feature dynamic tagline!"
+    assert Config.ONE_ON_ONE_COST == 15
+    assert Config.GROUP_COST == 8

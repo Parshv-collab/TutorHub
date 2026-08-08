@@ -1,9 +1,9 @@
-{% extends 'base.html' %}
+{% extends 'admin/admin_base.html' %}
 
 {% block title %}Edit User - Admin - {{ config.SITE_NAME }}{% endblock %}
 
-{% block content %}
-<div class="auth-container glass-card" style="max-width: 600px; margin: 2rem auto;" class="animate-fade-in">
+{% block admin_content %}
+<div class="glass-card" style="max-width: 650px; margin: 0 auto;" class="animate-fade-in">
     <div class="auth-header" style="text-align: center; margin-bottom: 2rem;">
         <p class="badge badge-warning" style="background-color: var(--danger-bg); color: var(--danger-color);"><i class="fa-solid fa-user-gear"></i> ADMIN PANEL</p>
         <h1 style="margin-top: 0.5rem; font-size: 1.85rem;">Edit User Details</h1>
@@ -37,7 +37,7 @@
         </div>
 
         <div style="display: flex; gap: 1rem; margin-top: 2.5rem;">
-            <a href="{{ url_for('admin.users') }}" class="btn-secondary" style="flex: 1; text-align: center;">
+            <a href="{{ url_for('admin.users') }}" class="btn-secondary" style="flex: 1; text-align: center; text-decoration: none;">
                 Cancel
             </a>
             <button type="submit" class="btn-primary" style="flex: 1.5; justify-content: center;">

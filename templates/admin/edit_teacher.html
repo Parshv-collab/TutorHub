@@ -1,0 +1,40 @@
+{% extends 'admin/admin_base.html' %}
+
+{% block title %}Edit Teacher Profile - TutorHub{% endblock %}
+
+{% block admin_content %}
+<div class="glass-card" style="max-width: 650px; margin: 0 auto;" class="animate-fade-in">
+    <div style="text-align: center; margin-bottom: 2.5rem;">
+        <p class="badge badge-warning" style="background-color: var(--danger-bg); color: var(--danger-color);"><i class="fa-solid fa-user-pen"></i> ADMIN OPERATIONS</p>
+        <h1 style="margin-top: 0.5rem; font-size: 1.85rem;">Edit Teacher Profile</h1>
+        <p style="color: var(--text-secondary);">Modify educational qualifications, rate and bio description for @{{ target_user.username }}</p>
+    </div>
+
+    <form method="POST" action="{{ url_for('admin.edit_teacher', teacher_id=teacher.id) }}">
+        <div class="form-group">
+            <label for="qualification">Teacher Qualification</label>
+            <input type="text" id="qualification" name="qualification" class="form-control" value="{{ teacher.qualification }}" required placeholder="E.g., B.Ed Mathematics, Ph.D. Scholar">
+        </div>
+
+        <div class="form-group">
+            <label for="hourly_rate">Hourly Rate (in points / INR)</label>
+            <input type="number" id="hourly_rate" name="hourly_rate" class="form-control" value="{{ teacher.hourly_rate }}" required min="1" placeholder="E.g., 10">
+            <small style="display: block; color: var(--text-secondary); margin-top: 0.5rem;">The amount of wallet points required for a student to book 1-on-1 classes with this teacher.</small>
+        </div>
+
+        <div class="form-group">
+            <label for="bio">Teacher Biography / Profile Intro</label>
+            <textarea id="bio" name="bio" class="form-control" rows="6" required placeholder="Describe teacher experience, teaching style, board specializations..." style="font-family: inherit; resize: vertical;">{{ teacher.bio }}</textarea>
+        </div>
+
+        <div style="display: flex; gap: 1rem; margin-top: 2.5rem;">
+            <a href="{{ url_for('admin.teacher_detail', teacher_id=teacher.id) }}" class="btn-secondary" style="flex: 1; text-align: center; text-decoration: none;">
+                Cancel
+            </a>
+            <button type="submit" class="btn-primary" style="flex: 1.5; justify-content: center;">
+                Save Teacher Details <i class="fa-solid fa-circle-check"></i>
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}

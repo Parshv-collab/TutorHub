@@ -1,16 +1,16 @@
-{% extends 'base.html' %}
+{% extends 'admin/admin_base.html' %}
 
 {% block title %}All Transactions - TutorHub{% endblock %}
 
-{% block content %}
-<div class="dashboard-header">
+{% block admin_content %}
+<div class="dashboard-header" style="margin-bottom: 2rem;">
     <div>
         <h1>Comprehensive Transaction Log</h1>
         <p style="color: var(--text-secondary);">Audit point deposits, bookings, refunds, and teacher payouts</p>
     </div>
 </div>
 
-<div class="glass-card">
+<div class="glass-card" style="padding: 2rem;">
     <div class="table-responsive">
         <table class="custom-table" style="margin-top: 0;">
             <thead>
@@ -32,7 +32,7 @@
                         <td><span style="background-color: var(--border-color); font-size: 0.75rem; padding: 0.2rem 0.5rem; border-radius: 8px;">{{ tx.type }}</span></td>
                         <td>
                             {% if tx.points > 0 %}
-                                <span style="font-weight: 700; color: var(--success-color);">+{{ tx.points }} pts</span>
+                                <span style="font-weight: 700; color: var(--secondary-color);">+{{ tx.points }} pts</span>
                             {% else %}
                                 <span style="font-weight: 700; color: var(--danger-color);">{{ tx.points }} pts</span>
                             {% endif %}
@@ -52,7 +52,7 @@
                             {% endif %}
                         </td>
                         <td>
-                            <span style="color: var(--success-color); font-weight: 600;"><i class="fa-solid fa-circle-check"></i> Success</span>
+                            <span style="color: var(--secondary-color); font-weight: 600;"><i class="fa-solid fa-circle-check"></i> Success</span>
                         </td>
                     </tr>
                 {% endfor %}

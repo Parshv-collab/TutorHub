@@ -1,0 +1,88 @@
+{% extends 'admin/admin_base.html' %}
+
+{% block title %}Announcements & Notifications - TutorHub{% endblock %}
+
+{% block admin_content %}
+<div class="dashboard-header animate-fade-in" style="margin-bottom: 2rem;">
+    <div>
+        <p class="badge badge-warning" style="background-color: var(--warning-bg); color: var(--accent-color); border: 1px solid rgba(255,159,10,0.15);"><i class="fa-solid fa-bullhorn"></i> SYSTEM BROADCASTS</p>
+        <h1 style="margin-top: 0.5rem; font-size: 2.25rem;">📢 Announcements</h1>
+        <p style="color: var(--text-secondary); margin-top: 0.25rem;">Broadcast in-app notification alerts directly to students, teachers, or all platform users instantly.</p>
+    </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 1.5fr; gap: 2.5rem; align-items: start;" class="responsive-dashboard-grid animate-fade-in">
+    <!-- Left Column: Broadcast New Announcement Form -->
+    <div class="glass-card" style="padding: 2.5rem; margin-bottom: 0;">
+        <h2 style="font-size: 1.4rem; margin-bottom: 0.5rem;"><i class="fa-solid fa-paper-plane text-primary"></i> Send Broadcast</h2>
+        <p style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 1.5rem;">Draft and launch an alert banner that will immediately appear on targeted user dashboards.</p>
+
+        <form method="POST" action="{{ url_for('admin.send_announcement') }}">
+            <div class="form-group">
+                <label for="target_role">Target Audience</label>
+                <select id="target_role" name="target_role" class="form-control" required>
+                    <option value="all">All Platform Users</option>
+                    <option value="student">Students Only</option>
+                    <option value="teacher">Teachers Only</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="title">Notification Title</label>
+                <input type="text" id="title" name="title" class="form-control" placeholder="E.g., System Maintenance Scheduled" required>
+            </div>
+
+            <div class="form-group">
+                <label for="message">Alert Message Description</label>
+                <textarea id="message" name="message" class="form-control" rows="5" placeholder="Write message details clearly..." required style="font-family: inherit; resize: vertical;"></textarea>
+            </div>
+
+            <button type="submit" class="btn-primary" style="width: 100%; justify-content: center; margin-top: 1rem; box-shadow: none;">
+                Send In-App Announcement <i class="fa-solid fa-bullhorn"></i>
+            </button>
+        </form>
+    </div>
+
+    <!-- Right Column: Past Announcements Log -->
+    <div class="glass-card" style="padding: 2.5rem; margin-bottom: 0;">
+        <h2 style="font-size: 1.4rem; margin-bottom: 1.25rem;"><i class="fa-solid fa-history text-secondary"></i> Past Broadcasts Log</h2>
+
+        {% if announcements %}
+            <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+                {% for ann in announcements %}
+                    <div style="border: 1px solid var(--border-color); padding: 1.5rem; border-radius: var(--border-radius-md); background-color: var(--bg-primary);">
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+                            <strong style="font-size: 1.1rem; color: var(--text-primary);">{{ ann.title }}</strong>
+                            <div>
+                                <span class="badge {% if ann.target_role == 'student' %}badge-primary{% elif ann.target_role == 'teacher' %}badge-warning{% else %}badge-success{% endif %}" style="font-size: 0.7rem;">
+                                    Target: {{ ann.target_role }}
+                                </span>
+                            </div>
+                        </div>
+                        <p style="margin-top: 0.75rem; font-size: 0.95rem; color: var(--text-primary); margin-bottom: 0.75rem;">
+                            {{ ann.message }}
+                        </p>
+                        <div style="font-size: 0.78rem; color: var(--text-secondary); text-align: right;">
+                            <i class="fa-regular fa-clock"></i> Sent on: {{ ann.created_at.strftime('%Y-%m-%d %H:%M') if ann.created_at else 'N/A' }}
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state" style="padding: 3rem 0;">
+                <i class="fa-solid fa-clock-rotate-left"></i>
+                <h3>No Past Broadcasts</h3>
+                <p style="margin-top: 0.5rem; color: var(--text-secondary);">You have not sent any platform announcements yet.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+@media (max-width: 992px) {
+    .responsive-dashboard-grid {
+        grid-template-columns: 1fr !important;
+    }
+}
+</style>
+{% endblock %}

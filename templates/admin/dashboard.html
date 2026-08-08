@@ -1,9 +1,9 @@
-{% extends 'base.html' %}
+{% extends 'admin/admin_base.html' %}
 
 {% block title %}Admin Dashboard - TutorHub{% endblock %}
 
-{% block content %}
-<div class="dashboard-header animate-fade-in">
+{% block admin_content %}
+<div class="dashboard-header animate-fade-in" style="margin-bottom: 2rem;">
     <div>
         <p class="badge badge-warning" style="background-color: var(--danger-bg); color: var(--danger-color); border: 1px solid rgba(217,48,37,0.15);"><i class="fa-solid fa-user-shield"></i> ADMIN PORTAL</p>
         <h1 style="margin-top: 0.5rem; font-size: 2.25rem;">Admin Operations Panel</h1>
@@ -12,64 +12,46 @@
 </div>
 
 <div class="dashboard-metrics animate-fade-in">
-    <!-- Metric 1: Total Revenue with animated counter -->
-    <div class="metric-card">
-        <div class="metric-icon green">
+    <!-- Metric 1: Total Revenue -->
+    <div class="metric-card" style="padding: 1.5rem 1.25rem; gap: 1rem;">
+        <div class="metric-icon green" style="width: 45px; height: 45px; font-size: 1.25rem;">
             <i class="fa-solid fa-indian-rupee-sign"></i>
         </div>
         <div class="metric-details">
-            <h3 style="font-size: 1.85rem;"><span class="animate-counter" data-target="{{ total_revenue }}">{{ total_revenue }}</span></h3>
-            <p>Total Revenue (INR)</p>
+            <h3 style="font-size: 1.4rem;"><span class="animate-counter" data-target="{{ total_revenue }}">{{ total_revenue }}</span></h3>
+            <p style="font-size: 0.75rem;">Total Revenue (INR)</p>
         </div>
     </div>
 
     <!-- Metric 2: Active Bookings -->
-    <div class="metric-card">
-        <div class="metric-icon blue">
+    <div class="metric-card" style="padding: 1.5rem 1.25rem; gap: 1rem;">
+        <div class="metric-icon blue" style="width: 45px; height: 45px; font-size: 1.25rem;">
             <i class="fa-solid fa-calendar-check"></i>
         </div>
         <div class="metric-details">
-            <h3><span class="animate-counter" data-target="{{ active_bookings }}">{{ active_bookings }}</span></h3>
-            <p>Active Bookings</p>
+            <h3 style="font-size: 1.4rem;"><span class="animate-counter" data-target="{{ active_bookings }}">{{ active_bookings }}</span></h3>
+            <p style="font-size: 0.75rem;">Active Bookings</p>
         </div>
     </div>
 
     <!-- Metric 3: Total Transactions -->
-    <div class="metric-card">
-        <div class="metric-icon yellow">
+    <div class="metric-card" style="padding: 1.5rem 1.25rem; gap: 1rem;">
+        <div class="metric-icon yellow" style="width: 45px; height: 45px; font-size: 1.25rem;">
             <i class="fa-solid fa-list-check"></i>
         </div>
         <div class="metric-details">
-            <h3><span class="animate-counter" data-target="{{ total_transactions }}">{{ total_transactions }}</span></h3>
-            <p>Activity Logs</p>
+            <h3 style="font-size: 1.4rem;"><span class="animate-counter" data-target="{{ total_transactions }}">{{ total_transactions }}</span></h3>
+            <p style="font-size: 0.75rem;">Activity Logs</p>
         </div>
     </div>
 </div>
 
-<h2 style="font-size: 1.6rem; margin-bottom: 1.25rem;" class="animate-fade-in"><i class="fa-solid fa-gears text-secondary"></i> Administrative Modules</h2>
-<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem;" class="animate-fade-in">
-    <a href="{{ url_for('admin.users') }}" class="glass-card" style="text-decoration: none; text-align: center; color: inherit; padding: 2.25rem 1.5rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem;">
-        <i class="fa-solid fa-users text-primary" style="font-size: 2.75rem;"></i>
-        <h4 style="font-size: 1.25rem; margin-top: 0.5rem;">Manage Users</h4>
-        <p style="color: var(--text-secondary); font-size: 0.85rem;">View profiles of students, teachers, partners and admins.</p>
-    </a>
-
-    <a href="{{ url_for('admin.pending_teachers') }}" class="glass-card" style="text-decoration: none; text-align: center; color: inherit; padding: 2.25rem 1.5rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem;">
-        <i class="fa-solid fa-user-shield text-accent" style="font-size: 2.75rem;"></i>
-        <h4 style="font-size: 1.25rem; margin-top: 0.5rem;">Teacher Approvals</h4>
-        <p style="color: var(--text-secondary); font-size: 0.85rem;">Review and verify credentials for new teacher profiles.</p>
-    </a>
-
-    <a href="{{ url_for('admin.transactions') }}" class="glass-card" style="text-decoration: none; text-align: center; color: inherit; padding: 2.25rem 1.5rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem;">
-        <i class="fa-solid fa-file-invoice-dollar text-secondary" style="font-size: 2.75rem;"></i>
-        <h4 style="font-size: 1.25rem; margin-top: 0.5rem;">Audit Transactions</h4>
-        <p style="color: var(--text-secondary); font-size: 0.85rem;">View checkout orders & point transfers across platform.</p>
-    </a>
-
-    <a href="{{ url_for('admin.refund') }}" class="glass-card" style="text-decoration: none; text-align: center; color: inherit; padding: 2.25rem 1.5rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem;">
-        <i class="fa-solid fa-reply-all text-danger" style="font-size: 2.75rem;"></i>
-        <h4 style="font-size: 1.25rem; margin-top: 0.5rem;">Point Refunds</h4>
-        <p style="color: var(--text-secondary); font-size: 0.85rem;">Cancel scheduled bookings and safely refund student points.</p>
-    </a>
+<div class="glass-card" style="padding: 2.5rem;">
+    <h2>Welcome to the Admin Portal</h2>
+    <p>Use the side navigation menu to fully manage teachers, schedule classes, analyze system revenue, broadcast system announcements, and customize site settings dynamically.</p>
+    <div style="display: flex; gap: 1rem; margin-top: 1.5rem;">
+        <a href="{{ url_for('admin.users') }}" class="btn-primary" style="padding: 0.75rem 1.5rem; font-size: 0.9rem;">Manage Users</a>
+        <a href="{{ url_for('admin.settings') }}" class="btn-secondary" style="padding: 0.75rem 1.5rem; font-size: 0.9rem;">System Settings</a>
+    </div>
 </div>
 {% endblock %}

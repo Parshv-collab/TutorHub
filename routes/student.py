@@ -157,6 +157,9 @@ def dashboard():
             ac_copy["rec_reason"] = rec_reason
             recommendations.append(ac_copy)
 
+    from models.notification import Notification
+    announcements = Notification.get_announcements_for_user("student")
+
     return render_template(
         "student/dashboard.html",
         available_classes=available_classes,
@@ -166,7 +169,8 @@ def dashboard():
         next_level=next_level,
         points_away=points_away,
         progress_percent=progress_percent,
-        current_user=current_user
+        current_user=current_user,
+        announcements=announcements
     )
 
 @student_bp.route("/book/<class_id>", methods=["GET", "POST"])
