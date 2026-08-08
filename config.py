@@ -17,3 +17,6 @@ class Config:
 
     # Defaults to False in production, but supports mongomock fallback gracefully
     USE_MONGOMOCK = os.environ.get("USE_MONGOMOCK", "False").lower() == "true"
+
+    # Enables test booking mock slots without requiring Google Calendar integration setup
+    IS_TEST = os.environ.get("IS_TEST", "True").lower() == "true"

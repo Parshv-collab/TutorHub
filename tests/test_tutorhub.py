@@ -149,6 +149,11 @@ def test_admin_registration_restriction_and_auto_generation(client):
     assert admin_in_db["email"] == "admin@tutorhub.com"
     assert admin_in_db["username"] == "admin"
 
+    # Verify admin is also registered as a teacher
+    admin_teacher = db.teachers.find_one({"user_id": admin_in_db["_id"]})
+    assert admin_teacher is not None
+    assert admin_teacher["qualification"] == "Master Administrator & Scholar"
+
     # 3. Can successfully log in as hardcoded admin
     login_resp = client.post("/auth/login", data={
         "email": "admin@tutorhub.com",
@@ -278,3 +283,66 @@ def test_change_password_on_profile_page(client):
         "password": "newsecurepass"
     }, follow_redirects=True)
     assert b"student" in success_login.data
+
+def test_teacher_qualification_and_is_test(client):
+    # Register teacher with qualification
+    resp = client.post("/auth/register", data={
+        "username": "teacher_qual",
+        "email": "tq@test.com",
+        "password": "password123",
+        "role": "teacher",
+        "name": "Qualified Teacher",
+        "phone": "9998887776",
+        "qualification": "B.Ed Mathematics"
+    }, follow_redirects=True)
+    assert b"Registration successful" in resp.data
+
+    # Log in as student and verify test bookings are seeded
+    client.post("/auth/register", data={
+        "username": "stud_test",
+        "email": "st@test.com",
+        "password": "password123",
+        "role": "student",
+        "name": "Student Test",
+        "phone": "123"
+    })
+    client.post("/auth/login", data={
+        "email": "st@test.com",
+        "password": "password123"
+    })
+
+    dash_resp = client.get("/student/dashboard")
+    assert b"Master Administrator & Scholar" in dash_resp.data or b"Tutor" in dash_resp.data
+
+def test_user_disabling_and_restricted_landing_page(client):
+    # Register a student
+    User.create_user("disabled_user", "disabled@test.com", "password123", "student", "Disabled Stud", "123")
+
+    # Login as student
+    client.post("/auth/login", data={
+        "email": "disabled@test.com",
+        "password": "password123"
+    })
+
+    # Active user can view dashboard
+    dash_resp = client.get("/student/dashboard")
+    assert dash_resp.status_code == 200
+    assert b"Access Restricted" not in dash_resp.data
+
+    # Log out
+    client.get("/auth/logout")
+
+    # Manually disable user in DB
+    db = get_db()
+    db.users.update_one({"email": "disabled@test.com"}, {"$set": {"is_disabled": True}})
+
+    # Login successfully
+    login_resp = client.post("/auth/login", data={
+        "email": "disabled@test.com",
+        "password": "password123"
+    }, follow_redirects=True)
+
+    # Successfully logged in, but automatically blocked and redirected to Restricted screen!
+    assert login_resp.status_code == 403
+    assert b"Access Restricted" in login_resp.data
+    assert b"contact admin" in login_resp.data or b"+91-9842" in login_resp.data

@@ -11,7 +11,7 @@ def ensure_hardcoded_admin_exists():
     if not admin_user:
         admin_username = os.environ.get("ADMIN_USERNAME", "admin").lower().strip()
         admin_password = os.environ.get("ADMIN_PASSWORD", "AdminPass123!")
-        User.create_user(
+        user = User.create_user(
             username=admin_username,
             email=admin_email,
             password=admin_password,
@@ -19,6 +19,17 @@ def ensure_hardcoded_admin_exists():
             name="Platform Admin",
             phone="0000000000"
         )
+        # Explicitly create and verify a Teacher record for the admin
+        from models.teacher import Teacher
+        from bson import ObjectId
+        teacher_model = Teacher.create_teacher(
+            user_id=ObjectId(user.id),
+            subjects=["Math", "Science"],
+            bio="Master Administrator and Certified Instructor",
+            hourly_rate=15,
+            qualification="Master Administrator & Scholar"
+        )
+        teacher_model.verify(True)
 
 @auth_bp.route("/register", methods=["GET", "POST"])
 def register():
@@ -34,6 +45,7 @@ def register():
         name = request.form.get("name", "").strip()
         phone = request.form.get("phone", "").strip()
         board = request.form.get("board", "Other").strip()
+        qualification = request.form.get("qualification", "Certified Tutor").strip() or "Certified Tutor"
 
         # Validations
         if not username or not email or not password or not name:
@@ -63,7 +75,7 @@ def register():
 
         # Create user
         try:
-            user = User.create_user(username, email, password, role, name, phone, board)
+            user = User.create_user(username, email, password, role, name, phone, board, qualification)
             flash("Registration successful. Please login.", "success")
             return redirect(url_for("auth.login"))
         except Exception as e:

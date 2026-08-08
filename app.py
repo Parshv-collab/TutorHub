@@ -25,6 +25,17 @@ def create_app():
     def load_user(user_id):
         return User.get_by_id(user_id)
 
+    # Block restricted/disabled users from accessing the platform
+    @app.before_request
+    def check_restricted_user():
+        from flask_login import current_user
+        from flask import request, render_template
+
+        if current_user.is_authenticated and getattr(current_user, "is_disabled", False):
+            exempt_routes = ["auth.logout", "static"]
+            if request.endpoint and request.endpoint not in exempt_routes:
+                return render_template("auth/restricted.html"), 403
+
     # Blueprints
     from routes.auth import auth_bp
     from routes.student import student_bp

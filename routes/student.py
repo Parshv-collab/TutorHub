@@ -21,7 +21,47 @@ def dashboard():
     if current_user.role != "student":
         return redirect(url_for("auth.dashboard_redirect"))
 
+    import os
+    from config import Config
     db = get_db()
+
+    # If IS_TEST is active, dynamically seed/upsert mock test sessions under the admin teacher
+    if Config.IS_TEST:
+        admin_email = os.environ.get("ADMIN_EMAIL", "admin@tutorhub.com").lower().strip()
+        admin_user = User.get_by_email(admin_email)
+        if admin_user:
+            admin_teacher = Teacher.get_by_user_id(admin_user.id)
+            if admin_teacher:
+                test_1 = db.classes.find_one({"is_test": True, "class_type": "1-on-1"})
+                if not test_1:
+                    db.classes.insert_one({
+                        "teacher_id": ObjectId(admin_teacher.id),
+                        "date": "2026-12-15",
+                        "time": "09:30",
+                        "class_type": "1-on-1",
+                        "subject": "Math",
+                        "board": "CBSE",
+                        "points_required": 10,
+                        "current_students": 0,
+                        "max_students": 1,
+                        "status": "available",
+                        "is_test": True
+                    })
+                test_2 = db.classes.find_one({"is_test": True, "class_type": "Group"})
+                if not test_2:
+                    db.classes.insert_one({
+                        "teacher_id": ObjectId(admin_teacher.id),
+                        "date": "2026-12-18",
+                        "time": "11:00",
+                        "class_type": "Group",
+                        "subject": "Science",
+                        "board": "ICSE",
+                        "points_required": 5,
+                        "current_students": 0,
+                        "max_students": 10,
+                        "status": "available",
+                        "is_test": True
+                    })
 
     # 1. Mood-Based Greeting
     now_hour = datetime.datetime.now().hour
@@ -56,7 +96,11 @@ def dashboard():
         progress_percent = min(100, ((pts - 150) / 150) * 100)
 
     # 3. View available classes
-    classes_cursor = db.classes.find({"status": "available"})
+    query = {"status": "available"}
+    if not Config.IS_TEST:
+        query["is_test"] = {"$ne": True}
+
+    classes_cursor = db.classes.find(query)
     available_classes = []
     for cls in classes_cursor:
         teacher = Teacher.get_by_id(cls["teacher_id"])
@@ -64,9 +108,11 @@ def dashboard():
             teacher_user = User.get_by_id(teacher.user_id)
             cls["teacher_name"] = teacher_user.profile["name"] if teacher_user else "Teacher"
             cls["teacher_rating"] = teacher.rating if hasattr(teacher, 'rating') else 4.9
+            cls["teacher_qualification"] = teacher.qualification if hasattr(teacher, 'qualification') else "Certified Tutor"
         else:
             cls["teacher_name"] = "Teacher"
             cls["teacher_rating"] = 4.9
+            cls["teacher_qualification"] = "Certified Tutor"
         cls["id"] = str(cls["_id"])
         available_classes.append(cls)
 
@@ -130,6 +176,7 @@ def book_class(class_id):
     teacher = Teacher.get_by_id(cls.teacher_id)
     teacher_user = User.get_by_id(teacher.user_id) if teacher else None
     teacher_name = teacher_user.profile["name"] if teacher_user else "Teacher"
+    teacher_qualification = teacher.qualification if (teacher and hasattr(teacher, 'qualification')) else "Certified Tutor"
 
     if request.method == "POST":
         query = request.form.get("query", "").strip()
@@ -217,7 +264,7 @@ def book_class(class_id):
         flash("Class booked successfully! Added to your schedule.", "success")
         return redirect(url_for("student.my_bookings", success="true"))
 
-    return render_template("student/book_class.html", cls=cls, teacher_name=teacher_name, request_id=generate_request_id())
+    return render_template("student/book_class.html", cls=cls, teacher_name=teacher_name, teacher_qualification=teacher_qualification, request_id=generate_request_id())
 
 @student_bp.route("/my-bookings")
 @login_required
@@ -242,8 +289,10 @@ def my_bookings():
             if teacher:
                 teacher_user = User.get_by_id(teacher.user_id)
                 bk["teacher_name"] = teacher_user.profile["name"] if teacher_user else "Teacher"
+                bk["teacher_qualification"] = teacher.qualification if hasattr(teacher, 'qualification') else "Certified Tutor"
             else:
                 bk["teacher_name"] = "Teacher"
+                bk["teacher_qualification"] = "Certified Tutor"
         else:
             bk["class_date"] = "Unknown"
             bk["class_time"] = "Unknown"

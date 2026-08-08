@@ -213,3 +213,26 @@ def refund():
         bookings_list.append(bk)
 
     return render_template("admin/refund.html", bookings=bookings_list)
+
+@admin_bp.route("/toggle-user-status/<user_id>", methods=["POST"])
+@login_required
+def toggle_user_status(user_id):
+    if current_user.role != "admin":
+        return redirect(url_for("auth.dashboard_redirect"))
+
+    if str(current_user.id) == str(user_id):
+        flash("You cannot restrict or disable your own administrator account.", "danger")
+        return redirect(url_for("admin.users"))
+
+    db = get_db()
+    user_data = db.users.find_one({"_id": ObjectId(user_id)})
+    if user_data:
+        current_status = user_data.get("is_disabled", False)
+        new_status = not current_status
+        db.users.update_one({"_id": ObjectId(user_id)}, {"$set": {"is_disabled": new_status}})
+        status_str = "restricted" if new_status else "restored"
+        flash(f"User account '{user_data['username']}' has been successfully {status_str}.", "success")
+    else:
+        flash("User not found.", "danger")
+
+    return redirect(url_for("admin.users"))

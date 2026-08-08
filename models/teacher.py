@@ -12,6 +12,7 @@ class Teacher:
         self.is_verified = teacher_data.get("is_verified", False)
         self.earnings = teacher_data.get("earnings", {"total_points": 0, "total_sessions": 0})
         self.created_at = teacher_data.get("created_at")
+        self.qualification = teacher_data.get("qualification", "Certified Tutor")
 
     @staticmethod
     def get_by_user_id(user_id):
@@ -36,7 +37,7 @@ class Teacher:
         return None
 
     @staticmethod
-    def create_teacher(user_id, subjects=None, bio="Experienced Math teacher", hourly_rate=10):
+    def create_teacher(user_id, subjects=None, bio="Experienced Math teacher", hourly_rate=10, qualification="Certified Tutor"):
         db = get_db()
         if subjects is None:
             subjects = ["Math"]
@@ -48,6 +49,7 @@ class Teacher:
             "hourly_rate": hourly_rate,
             "is_verified": False, # Teachers must be verified by Admin
             "earnings": {"total_points": 0, "total_sessions": 0},
+            "qualification": qualification,
             "created_at": datetime.datetime.now(datetime.timezone.utc)
         }
         result = db.teachers.insert_one(teacher_doc)

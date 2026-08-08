@@ -56,6 +56,11 @@
                 </select>
             </div>
 
+            <div class="form-group" id="qualification-form-group" style="display: none;">
+                <label for="qualification">Teacher Qualification / Credentials</label>
+                <input type="text" id="qualification" name="qualification" class="form-control" placeholder="E.g., B.Ed, 5+ years experience in Mathematics">
+            </div>
+
             <button type="submit" class="btn-primary" style="width: 100%; justify-content: center; margin-top: 1.25rem; font-size: 1rem; padding: 0.8rem;">
                 Sign Up <i class="fa-solid fa-user-plus"></i>
             </button>
@@ -72,10 +77,16 @@
 function toggleBoardSelect() {
     const roleSelect = document.getElementById("role");
     const boardGroup = document.getElementById("board-form-group");
+    const qualGroup = document.getElementById("qualification-form-group");
     if (roleSelect.value === "student") {
         boardGroup.style.display = "block";
     } else {
         boardGroup.style.display = "none";
+    }
+    if (roleSelect.value === "teacher") {
+        qualGroup.style.display = "block";
+    } else {
+        qualGroup.style.display = "none";
     }
 }
 // Run toggleBoardSelect on page load to ensure proper initial state

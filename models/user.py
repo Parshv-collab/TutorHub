@@ -16,6 +16,7 @@ class User(UserMixin):
         self.board = user_data.get("board", "Other") # CBSE, ICSE, State, Other
         self.created_at = user_data.get("created_at")
         self.google_tokens = user_data.get("google_tokens", None)
+        self.is_disabled = user_data.get("is_disabled", False)
 
     @staticmethod
     def get_by_id(user_id):
@@ -45,7 +46,7 @@ class User(UserMixin):
         return None
 
     @staticmethod
-    def create_user(username, email, password, role, name="", phone="", board="Other"):
+    def create_user(username, email, password, role, name="", phone="", board="Other", qualification="Certified Tutor"):
         db = get_db()
         password_hash = bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
 
@@ -59,7 +60,8 @@ class User(UserMixin):
             "profile": {"name": name, "phone": phone},
             "board": board,
             "created_at": datetime.datetime.now(datetime.timezone.utc),
-            "google_tokens": None
+            "google_tokens": None,
+            "is_disabled": False
         }
 
         result = db.users.insert_one(user_doc)
@@ -68,7 +70,7 @@ class User(UserMixin):
         # If user is a teacher, also create a corresponding Teacher profile
         if role == "teacher":
             from models.teacher import Teacher
-            Teacher.create_teacher(result.inserted_id)
+            Teacher.create_teacher(result.inserted_id, qualification=qualification)
 
         return User(user_doc)
 
