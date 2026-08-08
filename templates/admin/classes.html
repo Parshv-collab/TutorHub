@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+
+{% block title %}Class Management - TutorHub{% endblock %}
+
+{% block content %}
+<div class="dashboard-header">
+    <div>
+        <h1>Class Management</h1>
+        <p style="color: var(--text-secondary);">View and manage every class scheduled across all teachers</p>
+    </div>
+</div>
+
+<div class="admin-toolbar">
+    <form method="GET" action="{{ url_for('admin.classes') }}" style="display: flex; gap: 0.75rem; flex: 1; min-width: 240px;">
+        <input type="hidden" name="status" value="{{ status_filter }}">
+        <input type="text" name="q" class="form-control" placeholder="Search by subject, teacher, or board..." value="{{ search_q }}">
+        <button type="submit" class="btn-secondary" style="padding: 0.6rem 1.1rem;"><i class="fa-solid fa-magnifying-glass"></i></button>
+    </form>
+
+    <div class="filter-pill-group">
+        <a href="{{ url_for('admin.classes', q=search_q, status='all') }}" class="filter-pill {% if status_filter == 'all' %}active{% endif %}">All</a>
+        <a href="{{ url_for('admin.classes', q=search_q, status='available') }}" class="filter-pill {% if status_filter == 'available' %}active{% endif %}">Available</a>
+        <a href="{{ url_for('admin.classes', q=search_q, status='booked') }}" class="filter-pill {% if status_filter == 'booked' %}active{% endif %}">Booked</a>
+        <a href="{{ url_for('admin.classes', q=search_q, status='completed') }}" class="filter-pill {% if status_filter == 'completed' %}active{% endif %}">Completed</a>
+        <a href="{{ url_for('admin.classes', q=search_q, status='cancelled') }}" class="filter-pill {% if status_filter == 'cancelled' %}active{% endif %}">Cancelled</a>
+    </div>
+</div>
+
+{% if classes %}
+    <div class="glass-card">
+        <div class="table-responsive">
+            <table class="custom-table" style="margin-top: 0;">
+                <thead>
+                    <tr>
+                        <th>Subject</th>
+                        <th>Teacher</th>
+                        <th>Date</th>
+                        <th>Time</th>
+                        <th>Type</th>
+                        <th>Board</th>
+                        <th>Students</th>
+                        <th>Points</th>
+                        <th>Status</th>
+                        <th style="text-align: right;">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in classes %}
+                        <tr>
+                            <td><strong>{{ c.subject }}</strong></td>
+                            <td>{{ c.teacher_name }}</td>
+                            <td>{{ c.date }}</td>
+                            <td>{{ c.time }}</td>
+                            <td>{{ c.class_type }}</td>
+                            <td>{{ c.board }}</td>
+                            <td>{{ c.current_students }}/{{ c.max_students }}</td>
+                            <td>{{ c.points_required }} pts</td>
+                            <td>
+                                {% if c.status == 'available' %}
+                                    <span class="badge badge-primary">Available</span>
+                                {% elif c.status == 'booked' %}
+                                    <span class="badge badge-warning">Booked</span>
+                                {% elif c.status == 'completed' %}
+                                    <span class="badge badge-success">Completed</span>
+                                {% else %}
+                                    <span class="badge" style="background-color: var(--danger-bg); color: var(--danger-color);">Cancelled</span>
+                                {% endif %}
+                            </td>
+                            <td style="text-align: right;">
+                                <a href="{{ url_for('admin.class_detail', class_id=c.id) }}" class="btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; border: 1px solid var(--border-color); text-decoration: none;">
+                                    View <i class="fa-solid fa-eye"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {% if total_pages > 1 %}
+        <div class="admin-pagination">
+            <a href="{{ url_for('admin.classes', q=search_q, status=status_filter, page=page-1) }}" class="{% if page <= 1 %}disabled{% endif %}"><i class="fa-solid fa-chevron-left"></i></a>
+            <span class="current">{{ page }} / {{ total_pages }}</span>
+            <a href="{{ url_for('admin.classes', q=search_q, status=status_filter, page=page+1) }}" class="{% if page >= total_pages %}disabled{% endif %}"><i class="fa-solid fa-chevron-right"></i></a>
+        </div>
+    {% endif %}
+{% else %}
+    <div class="glass-card" style="text-align: center; padding: 4rem 2rem;">
+        <i class="fa-solid fa-book-open" style="font-size: 3rem; color: var(--text-secondary); margin-bottom: 1.5rem;"></i>
+        <h3>No Classes Found</h3>
+        <p style="color: var(--text-secondary); margin-top: 0.5rem;">Try adjusting your search or filter.</p>
+    </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,164 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if edit_mode %}Edit Teacher{% else %}Teacher Profile{% endif %} - TutorHub{% endblock %}
+
+{% block content %}
+<div class="dashboard-header">
+    <div>
+        <h1>{{ target_user.profile.name if target_user else 'Teacher Profile' }}</h1>
+        <p style="color: var(--text-secondary);">@{{ target_user.username if target_user else 'unknown' }} &middot; {{ target_user.email if target_user else '' }}</p>
+    </div>
+    <div style="display: flex; gap: 0.75rem;">
+        <a href="{{ url_for('admin.teachers') }}" class="btn-secondary"><i class="fa-solid fa-arrow-left"></i> Back to Teachers</a>
+        {% if not edit_mode %}
+            <a href="{{ url_for('admin.edit_teacher', teacher_id=teacher.id) }}" class="btn-primary"><i class="fa-solid fa-pen"></i> Edit Profile</a>
+        {% endif %}
+    </div>
+</div>
+
+{% if edit_mode %}
+    <div class="glass-card" style="max-width: 640px;">
+        <h2 style="font-size: 1.3rem; margin-bottom: 1.5rem;"><i class="fa-solid fa-user-pen text-primary"></i> Edit Teacher Details</h2>
+        <form method="POST" action="{{ url_for('admin.edit_teacher', teacher_id=teacher.id) }}">
+            <div class="form-group">
+                <label for="qualification">Qualification</label>
+                <input type="text" id="qualification" name="qualification" class="form-control" value="{{ teacher.qualification }}">
+            </div>
+
+            <div class="form-group">
+                <label for="bio">Bio</label>
+                <textarea id="bio" name="bio" class="form-control" rows="4">{{ teacher.bio }}</textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="subjects">Subjects (comma-separated)</label>
+                <input type="text" id="subjects" name="subjects" class="form-control" value="{{ teacher.subjects | join(', ') }}">
+            </div>
+
+            <div class="form-group">
+                <label for="hourly_rate">Hourly Rate (points)</label>
+                <input type="number" id="hourly_rate" name="hourly_rate" class="form-control" value="{{ teacher.hourly_rate }}" min="0" required>
+            </div>
+
+            <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+                <a href="{{ url_for('admin.teacher_detail', teacher_id=teacher.id) }}" class="btn-secondary" style="flex: 1; text-align: center;">Cancel</a>
+                <button type="submit" class="btn-primary" style="flex: 1.5; justify-content: center;">Save Changes <i class="fa-solid fa-floppy-disk"></i></button>
+            </div>
+        </form>
+    </div>
+{% else %}
+    <div class="dashboard-metrics" style="margin-bottom: 2rem;">
+        <div class="metric-card">
+            <div class="metric-icon green"><i class="fa-solid fa-coins"></i></div>
+            <div class="metric-details">
+                <h3>{{ teacher.earnings.total_points }} pts</h3>
+                <p>Total Earnings</p>
+            </div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-icon blue"><i class="fa-solid fa-chalkboard"></i></div>
+            <div class="metric-details">
+                <h3>{{ classes | length }}</h3>
+                <p>Classes Created</p>
+            </div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-icon yellow"><i class="fa-solid fa-user-graduate"></i></div>
+            <div class="metric-details">
+                <h3>{{ bookings | length }}</h3>
+                <p>Students Booked</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="glass-card" style="margin-bottom: 2rem;">
+        <h2 style="font-size: 1.3rem; margin-bottom: 1rem;"><i class="fa-solid fa-id-card text-secondary"></i> Profile Details</h2>
+        <p><strong>Qualification:</strong> {{ teacher.qualification }}</p>
+        <p><strong>Bio:</strong> {{ teacher.bio }}</p>
+        <p><strong>Subjects:</strong>
+            {% for s in teacher.subjects %}
+                <span style="background-color: var(--border-color); font-size: 0.75rem; padding: 0.2rem 0.5rem; border-radius: 8px;">{{ s }}</span>
+            {% endfor %}
+        </p>
+        <p><strong>Hourly Rate:</strong> {{ teacher.hourly_rate }} pts/hr</p>
+        <p><strong>Verification:</strong>
+            {% if teacher.is_verified %}
+                <span class="badge badge-success">Verified</span>
+            {% else %}
+                <span class="badge badge-warning">Pending</span>
+            {% endif %}
+        </p>
+        <p style="margin-bottom: 0;"><strong>Account Status:</strong>
+            {% if target_user and target_user.is_disabled %}
+                <span class="badge" style="background-color: var(--danger-bg); color: var(--danger-color);">Disabled</span>
+            {% else %}
+                <span class="badge badge-success">Active</span>
+            {% endif %}
+        </p>
+    </div>
+
+    <h2 style="font-size: 1.3rem; margin-bottom: 1rem;"><i class="fa-solid fa-chalkboard text-primary"></i> Classes</h2>
+    <div class="glass-card" style="margin-bottom: 2rem;">
+        {% if classes %}
+            <div class="table-responsive">
+                <table class="custom-table" style="margin-top: 0;">
+                    <thead>
+                        <tr>
+                            <th>Subject</th>
+                            <th>Date</th>
+                            <th>Time</th>
+                            <th>Type</th>
+                            <th>Students</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in classes %}
+                            <tr>
+                                <td>{{ c.subject }}</td>
+                                <td>{{ c.date }}</td>
+                                <td>{{ c.time }}</td>
+                                <td>{{ c.class_type }}</td>
+                                <td>{{ c.current_students }}/{{ c.max_students }}</td>
+                                <td><span style="background-color: var(--border-color); font-size: 0.75rem; padding: 0.2rem 0.5rem; border-radius: 8px;">{{ c.status }}</span></td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p style="margin: 0;">This teacher hasn't created any classes yet.</p>
+        {% endif %}
+    </div>
+
+    <h2 style="font-size: 1.3rem; margin-bottom: 1rem;"><i class="fa-solid fa-user-graduate text-accent"></i> Students Booked</h2>
+    <div class="glass-card">
+        {% if bookings %}
+            <div class="table-responsive">
+                <table class="custom-table" style="margin-top: 0;">
+                    <thead>
+                        <tr>
+                            <th>Student</th>
+                            <th>Email</th>
+                            <th>Points Used</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for bk in bookings %}
+                            <tr>
+                                <td><strong>{{ bk.student_name }}</strong></td>
+                                <td>{{ bk.student_email }}</td>
+                                <td>{{ bk.points_used }} pts</td>
+                                <td><span style="background-color: var(--border-color); font-size: 0.75rem; padding: 0.2rem 0.5rem; border-radius: 8px;">{{ bk.status }}</span></td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p style="margin: 0;">No students have booked this teacher yet.</p>
+        {% endif %}
+    </div>
+{% endif %}
+{% endblock %}

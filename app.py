@@ -53,6 +53,16 @@ def create_app():
     app.register_blueprint(calendar_bp, url_prefix="/calendar")
     app.register_blueprint(ngo_bp, url_prefix="/ngo")
 
+    # Load any admin-saved system settings (pricing, feature flags, branding)
+    # onto the Config class so they take effect immediately, app-wide.
+    with app.app_context():
+        try:
+            from models.settings import SystemSettings
+            SystemSettings.apply_to_config()
+        except Exception:
+            # DB may not be reachable yet at boot; defaults from Config still apply.
+            pass
+
     @app.context_processor
     def inject_config():
         return dict(config=Config)

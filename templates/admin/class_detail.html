@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+
+{% block title %}Class Details - TutorHub{% endblock %}
+
+{% block content %}
+<div class="dashboard-header">
+    <div>
+        <h1>{{ cls.subject }} &middot; {{ cls.class_type }}</h1>
+        <p style="color: var(--text-secondary);">{{ cls.date }} at {{ cls.time }} &middot; Taught by {{ teacher_user.profile.name if teacher_user else 'Unknown' }}</p>
+    </div>
+    <a href="{{ url_for('admin.classes') }}" class="btn-secondary"><i class="fa-solid fa-arrow-left"></i> Back to Classes</a>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; align-items: start;" class="responsive-dashboard-grid">
+    <div class="glass-card">
+        <h2 style="font-size: 1.3rem; margin-bottom: 1rem;"><i class="fa-solid fa-circle-info text-primary"></i> Class Details</h2>
+        <p><strong>Subject:</strong> {{ cls.subject }}</p>
+        <p><strong>Board:</strong> {{ cls.board }}</p>
+        <p><strong>Type:</strong> {{ cls.class_type }}</p>
+        <p><strong>Points Required:</strong> {{ cls.points_required }} pts</p>
+        <p><strong>Capacity:</strong> {{ cls.current_students }}/{{ cls.max_students }}</p>
+        <p><strong>Status:</strong>
+            {% if cls.status == 'available' %}
+                <span class="badge badge-primary">Available</span>
+            {% elif cls.status == 'booked' %}
+                <span class="badge badge-warning">Booked</span>
+            {% elif cls.status == 'completed' %}
+                <span class="badge badge-success">Completed</span>
+            {% else %}
+                <span class="badge" style="background-color: var(--danger-bg); color: var(--danger-color);">Cancelled</span>
+            {% endif %}
+        </p>
+        {% if cls.status == 'cancelled' and cls.cancel_reason %}
+            <p style="margin-bottom: 0;"><strong>Cancellation Reason:</strong> {{ cls.cancel_reason }}</p>
+        {% endif %}
+    </div>
+
+    <div class="glass-card">
+        <h2 style="font-size: 1.3rem; margin-bottom: 1rem;"><i class="fa-solid fa-chalkboard-user text-secondary"></i> Teacher</h2>
+        {% if teacher_user %}
+            <p><strong>Name:</strong> {{ teacher_user.profile.name }}</p>
+            <p><strong>Username:</strong> {{ teacher_user.username }}</p>
+            <p style="margin-bottom: 0;"><strong>Email:</strong> {{ teacher_user.email }}</p>
+            <a href="{{ url_for('admin.teacher_detail', teacher_id=teacher.id) }}" class="btn-secondary" style="margin-top: 1rem; display: inline-block;">View Teacher Profile</a>
+        {% else %}
+            <p style="margin: 0;">Teacher information unavailable.</p>
+        {% endif %}
+    </div>
+</div>
+
+<h2 style="font-size: 1.3rem; margin: 2rem 0 1rem;"><i class="fa-solid fa-user-graduate text-accent"></i> Who Booked This Class</h2>
+<div class="glass-card" style="margin-bottom: 2rem;">
+    {% if bookings %}
+        <div class="table-responsive">
+            <table class="custom-table" style="margin-top: 0;">
+                <thead>
+                    <tr>
+                        <th>Student</th>
+                        <th>Email</th>
+                        <th>Points Used</th>
+                        <th>Booked On</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for bk in bookings %}
+                        <tr>
+                            <td><strong>{{ bk.student_name }}</strong></td>
+                            <td>{{ bk.student_email }}</td>
+                            <td>{{ bk.points_used }} pts</td>
+                            <td>{{ bk.created_at.strftime('%Y-%m-%d %H:%M') if bk.created_at else 'N/A' }}</td>
+                            <td><span style="background-color: var(--border-color); font-size: 0.75rem; padding: 0.2rem 0.5rem; border-radius: 8px;">{{ bk.status }}</span></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p style="margin: 0;">No bookings have been made for this class yet.</p>
+    {% endif %}
+</div>
+
+{% if cls.status != 'cancelled' %}
+    <div class="glass-card" style="margin-bottom: 2rem; border: 1px solid rgba(217,48,37,0.15);">
+        <h2 style="font-size: 1.3rem; margin-bottom: 0.5rem;"><i class="fa-solid fa-ban text-danger"></i> Cancel This Class</h2>
+        <p style="color: var(--text-secondary); font-size: 0.85rem;">Cancelling will notify no students automatically, but any confirmed bookings will be fully refunded to student wallets.</p>
+        <form method="POST" action="{{ url_for('admin.cancel_class', class_id=cls.id) }}" onsubmit="return confirm('Cancel this class and refund all booked students?');">
+            <div class="form-group">
+                <label for="reason">Reason for Cancellation</label>
+                <textarea id="reason" name="reason" class="form-control" rows="3" placeholder="E.g., Teacher unavailable, scheduling conflict..." required></textarea>
+            </div>
+            <button type="submit" class="btn-danger"><i class="fa-solid fa-ban"></i> Cancel Class & Refund Students</button>
+        </form>
+    </div>
+{% endif %}
+
+<div class="glass-card" style="border: 1px solid rgba(217,48,37,0.15);">
+    <h2 style="font-size: 1.3rem; margin-bottom: 0.5rem;"><i class="fa-solid fa-trash text-danger"></i> Delete This Class</h2>
+    <p style="color: var(--text-secondary); font-size: 0.85rem;">Permanently removes this class record. Only allowed when there are no active (confirmed) bookings — cancel the class first if students are booked.</p>
+    <form method="POST" action="{{ url_for('admin.delete_class', class_id=cls.id) }}" onsubmit="return confirm('This will permanently delete the class. This cannot be undone. Continue?');">
+        <button type="submit" class="btn-danger"><i class="fa-solid fa-trash"></i> Permanently Delete Class</button>
+    </form>
+</div>
+{% endblock %}

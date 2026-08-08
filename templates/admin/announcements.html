@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+
+{% block title %}Announcements - TutorHub{% endblock %}
+
+{% block content %}
+<div class="dashboard-header">
+    <div>
+        <h1>Announcements</h1>
+        <p style="color: var(--text-secondary);">Broadcast in-app notifications to students, teachers, or everyone</p>
+    </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 1.6fr; gap: 2rem; align-items: start;" class="responsive-dashboard-grid">
+    <div class="glass-card" id="send-form">
+        <h2 style="font-size: 1.3rem; margin-bottom: 1.25rem;"><i class="fa-solid fa-paper-plane text-primary"></i> New Announcement</h2>
+        <form method="POST" action="{{ url_for('admin.send_announcement') }}">
+            <div class="form-group">
+                <label for="audience">Send To</label>
+                <select id="audience" name="audience" class="form-control">
+                    <option value="all">Everyone</option>
+                    <option value="students">All Students</option>
+                    <option value="teachers">All Teachers</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="title">Title</label>
+                <input type="text" id="title" name="title" class="form-control" placeholder="E.g., Scheduled Maintenance" required maxlength="120">
+            </div>
+
+            <div class="form-group">
+                <label for="message">Message</label>
+                <textarea id="message" name="message" class="form-control" rows="5" placeholder="Write your announcement here..." required></textarea>
+            </div>
+
+            <button type="submit" class="btn-primary" style="width: 100%; justify-content: center; margin-top: 0.5rem;">
+                Send Announcement <i class="fa-solid fa-bullhorn"></i>
+            </button>
+        </form>
+    </div>
+
+    <div class="table-card">
+        <h2 style="font-size: 1.3rem; margin-bottom: 1.25rem;"><i class="fa-solid fa-clock-rotate-left text-secondary"></i> Announcement History</h2>
+
+        {% if notifications %}
+            <div style="display: flex; flex-direction: column; gap: 1rem;">
+                {% for n in notifications %}
+                    <div class="glass-card" style="padding: 1.25rem 1.5rem;">
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem;">
+                            <h4 style="margin-bottom: 0.35rem;">{{ n.title }}</h4>
+                            {% if n.audience == 'all' %}
+                                <span class="badge badge-primary">Everyone</span>
+                            {% elif n.audience == 'students' %}
+                                <span class="badge badge-success">Students</span>
+                            {% else %}
+                                <span class="badge badge-warning">Teachers</span>
+                            {% endif %}
+                        </div>
+                        <p style="margin-bottom: 0.5rem;">{{ n.message }}</p>
+                        <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0;">
+                            Sent by {{ n.sent_by_name }} to {{ n.recipient_count }} recipient(s)
+                            &middot; {{ n.created_at.strftime('%Y-%m-%d %H:%M') if n.created_at else 'N/A' }}
+                        </p>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p style="margin: 0;">No announcements have been sent yet.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
