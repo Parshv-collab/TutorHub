@@ -56,6 +56,10 @@ document.addEventListener("DOMContentLoaded", () => {
         const socket = io();
         socket.on("notification", (data) => {
             showNotification(data.message);
+            // Automatically reload the page after 1.5 seconds so changes are visible instantly
+            setTimeout(() => {
+                window.location.reload();
+            }, 1500);
         });
     } catch (e) {
         // Silently skip if socket.io is not active or offline

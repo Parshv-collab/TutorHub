@@ -223,7 +223,7 @@ def test_forgot_and_reset_password_flow(client):
 
     # 2. Forgot password request
     forgot_resp = client.post("/auth/forgot-password", data={
-        "email": "reset@test.com"
+        "username": "student_reset"
     }, follow_redirects=True)
     assert b"A secure 6-digit One-Time Password (OTP)" in forgot_resp.data
 
@@ -346,3 +346,48 @@ def test_user_disabling_and_restricted_landing_page(client):
     assert login_resp.status_code == 403
     assert b"Access Restricted" in login_resp.data
     assert b"contact admin" in login_resp.data or b"+91-9842" in login_resp.data
+
+
+def test_direct_razorpay_booking(client):
+    # 1. Create student and teacher
+    student = User.create_user("student_pay", "sp@test.com", "pass123", "student", "SP Stud", "123", "CBSE")
+    teacher = User.create_user("teacher_pay", "tp@test.com", "pass123", "teacher", "TP Teach", "123")
+
+    teacher_model = Teacher.get_by_user_id(teacher.id)
+    assert teacher_model is not None
+
+    # Create math class (9:00 AM)
+    cls = ClassModel.create_class(
+        teacher_id=teacher_model.id,
+        date="2026-08-11",
+        time="10:00",
+        class_type="1-on-1",
+        board="CBSE"
+    )
+
+    # 2. Log in student
+    client.post("/auth/login", data={
+        "email": "sp@test.com",
+        "password": "pass123"
+    })
+
+    # 3. Book class using direct Razorpay payment option
+    # For rzp_test_tutorhub, we simulate signature verification success
+    resp = client.post(f"/student/book/{cls.id}", data={
+        "query": "Need help with integration",
+        "request_id": "req_direct_rzp_123",
+        "payment_method": "razorpay",
+        "razorpay_payment_id": "pay_mock_direct_123",
+        "razorpay_order_id": "order_mock_direct_123",
+        "razorpay_signature": "mock_sig_123"
+    }, follow_redirects=True)
+
+    assert b"Class booked successfully" in resp.data
+
+    # Verify student's wallet points remains 0 (since they paid ₹10 direct, got credited 10, then deducted 10)
+    student_loaded = User.get_by_id(student.id)
+    assert student_loaded.wallet["points"] == 0
+
+    # Verify class is booked/status changes
+    cls_loaded = ClassModel.get_by_id(cls.id)
+    assert cls_loaded.status == "booked"
