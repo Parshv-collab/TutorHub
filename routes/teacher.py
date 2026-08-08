@@ -12,6 +12,32 @@ from utils.validators import validate_class_timing
 
 teacher_bp = Blueprint("teacher", __name__)
 
+@teacher_bp.route("/availability", methods=["GET", "POST"])
+@login_required
+def availability():
+    if current_user.role not in ["teacher", "admin"]:
+        return redirect(url_for("auth.dashboard_redirect"))
+    teacher = Teacher.get_by_user_id(current_user.id)
+    if not teacher:
+        flash("Teacher profile not found.", "danger")
+        return redirect(url_for("auth.logout"))
+
+    if request.method == "POST":
+        days = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+        availability_data = {}
+        for day in days:
+            slots_raw = request.form.get(day, "").strip()
+            if slots_raw:
+                slots = [s.strip() for s in slots_raw.split(",") if s.strip()]
+                availability_data[day] = slots
+            else:
+                availability_data[day] = []
+        teacher.update_availability(availability_data)
+        flash("Availability updated successfully!", "success")
+        return redirect(url_for("teacher.dashboard"))
+
+    return render_template("teacher/availability.html", teacher=teacher, teacher_availability=teacher.availability)
+
 @teacher_bp.route("/dashboard")
 @login_required
 def dashboard():

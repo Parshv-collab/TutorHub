@@ -1,5 +1,7 @@
 from flask import Blueprint, render_template, redirect, url_for, request, flash
 from flask_login import login_user, logout_user, login_required, current_user
+from bson import ObjectId
+from models import get_db
 from models.user import User
 
 auth_bp = Blueprint("auth", __name__)
@@ -30,6 +32,22 @@ def ensure_hardcoded_admin_exists():
             qualification="Master Administrator & Scholar"
         )
         teacher_model.verify(True)
+        # Populate initial availability so mock testing classes are bookable
+        db = get_db()
+        db.teachers.update_one(
+            {"_id": ObjectId(teacher_model.id)},
+            {"$set": {
+                "availability": {
+                    "monday": ["00:00-23:59"],
+                    "tuesday": ["00:00-23:59"],
+                    "wednesday": ["00:00-23:59"],
+                    "thursday": ["00:00-23:59"],
+                    "friday": ["00:00-23:59"],
+                    "saturday": ["00:00-23:59"],
+                    "sunday": ["00:00-23:59"]
+                }
+            }}
+        )
 
 @auth_bp.route("/register", methods=["GET", "POST"])
 def register():
@@ -189,15 +207,20 @@ def forgot_password():
         return redirect(url_for("auth.dashboard_redirect"))
 
     if request.method == "POST":
-        email = request.form.get("email", "").lower().strip()
-        if not email:
-            flash("Please enter your registered email address.", "danger")
+        identifier = request.form.get("email", "").lower().strip()
+        if not identifier:
+            flash("Please enter your registered username or email address.", "danger")
             return render_template("auth/forgot_password.html")
 
-        user = User.get_by_email(email)
+        user = User.get_by_email(identifier)
         if not user:
-            flash("No account registered with this email address.", "danger")
+            user = User.get_by_username(identifier)
+
+        if not user:
+            flash("No account registered with this username or email address.", "danger")
             return render_template("auth/forgot_password.html")
+
+        email = user.email
 
         # Generate 6-digit OTP
         import random

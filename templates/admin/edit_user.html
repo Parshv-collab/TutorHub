@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+
+{% block title %}Edit User - Admin - {{ config.SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="auth-container glass-card" style="max-width: 600px; margin: 2rem auto;" class="animate-fade-in">
+    <div class="auth-header" style="text-align: center; margin-bottom: 2rem;">
+        <p class="badge badge-warning" style="background-color: var(--danger-bg); color: var(--danger-color);"><i class="fa-solid fa-user-gear"></i> ADMIN PANEL</p>
+        <h1 style="margin-top: 0.5rem; font-size: 1.85rem;">Edit User Details</h1>
+        <p style="color: var(--text-secondary);">Modify account details and wallet balance for user <strong>@{{ target_user.username }}</strong></p>
+    </div>
+
+    <form method="POST" action="{{ url_for('admin.edit_user', user_id=target_user.id) }}">
+        <div class="form-group">
+            <label for="username">{{ config.LABELS.username_label }}</label>
+            <input type="text" id="username" name="username" class="form-control" value="{{ target_user.username }}" required>
+        </div>
+
+        <div class="form-group">
+            <label for="email">{{ config.LABELS.email_address }}</label>
+            <input type="email" id="email" name="email" class="form-control" value="{{ target_user.email }}" required>
+        </div>
+
+        <div class="form-group">
+            <label for="points">Wallet Points</label>
+            <input type="number" id="points" name="points" class="form-control" value="{{ target_user.wallet.points }}" required min="0">
+        </div>
+
+        <div class="form-group">
+            <label for="role">User Role</label>
+            <select id="role" name="role" class="form-control">
+                <option value="student" {% if target_user.role == 'student' %}selected{% endif %}>Student</option>
+                <option value="teacher" {% if target_user.role == 'teacher' %}selected{% endif %}>Teacher</option>
+                <option value="admin" {% if target_user.role == 'admin' %}selected{% endif %}>Admin</option>
+                <option value="ngo_partner" {% if target_user.role == 'ngo_partner' %}selected{% endif %}>NGO Partner</option>
+            </select>
+        </div>
+
+        <div style="display: flex; gap: 1rem; margin-top: 2.5rem;">
+            <a href="{{ url_for('admin.users') }}" class="btn-secondary" style="flex: 1; text-align: center;">
+                Cancel
+            </a>
+            <button type="submit" class="btn-primary" style="flex: 1.5; justify-content: center;">
+                Save Changes <i class="fa-solid fa-floppy-disk"></i>
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -13,6 +13,17 @@ class Teacher:
         self.earnings = teacher_data.get("earnings", {"total_points": 0, "total_sessions": 0})
         self.created_at = teacher_data.get("created_at")
         self.qualification = teacher_data.get("qualification", "Certified Tutor")
+        self.availability = teacher_data.get("availability", {
+            "monday": [], "tuesday": [], "wednesday": [], "thursday": [], "friday": [], "saturday": [], "sunday": []
+        })
+
+    def update_availability(self, availability_data):
+        db = get_db()
+        db.teachers.update_one(
+            {"_id": ObjectId(self.id)},
+            {"$set": {"availability": availability_data}}
+        )
+        self.availability = availability_data
 
     @staticmethod
     def get_by_user_id(user_id):

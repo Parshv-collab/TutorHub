@@ -14,8 +14,8 @@ def create_razorpay_order(amount_in_rs):
     """
     amount_in_paise = int(amount_in_rs * 100)
 
-    # If IS_TEST is active, allow generating mock order structure for local testing/development
-    if Config.IS_TEST:
+    # If IS_TEST is active and RAZORPAY_MODE is not live, allow generating mock order structure
+    if Config.IS_TEST and getattr(Config, "RAZORPAY_MODE", "test") != "live":
         import uuid
         return {
             "id": f"order_{uuid.uuid4().hex[:12]}",
@@ -49,8 +49,8 @@ def verify_payment_signature(razorpay_payment_id, razorpay_order_id, razorpay_si
     if not razorpay_payment_id or not razorpay_order_id or not razorpay_signature:
         raise ValueError("Strict Verification Error: Missing critical signature block (payment_id, order_id, or signature).")
 
-    # If testing mode is enabled, skip real verification
-    if Config.IS_TEST:
+    # If testing mode is enabled and RAZORPAY_MODE is not live, skip real verification
+    if Config.IS_TEST and getattr(Config, "RAZORPAY_MODE", "test") != "live":
         return True
 
     if razorpay_client is None:

@@ -56,6 +56,40 @@ def users():
 
     return render_template("admin/users.html", users=users_list)
 
+@admin_bp.route("/edit-user/<user_id>", methods=["GET", "POST"])
+@login_required
+def edit_user(user_id):
+    if current_user.role != "admin":
+        return redirect(url_for("auth.dashboard_redirect"))
+
+    db = get_db()
+    user_data = db.users.find_one({"_id": ObjectId(user_id)})
+    if not user_data:
+        flash("User not found.", "danger")
+        return redirect(url_for("admin.users"))
+
+    target_user = User(user_data)
+
+    if request.method == "POST":
+        username = request.form.get("username", "").strip().lower()
+        email = request.form.get("email", "").strip().lower()
+        points = int(request.form.get("points", 0))
+        role = request.form.get("role", "student").strip()
+
+        db.users.update_one(
+            {"_id": ObjectId(user_id)},
+            {"$set": {
+                "username": username,
+                "email": email,
+                "wallet.points": points,
+                "role": role
+            }}
+        )
+        flash("User details successfully updated by administrator.", "success")
+        return redirect(url_for("admin.users"))
+
+    return render_template("admin/edit_user.html", target_user=target_user)
+
 @admin_bp.route("/transactions")
 @login_required
 def transactions():
@@ -159,15 +193,16 @@ def refund():
             flash("This booking is already cancelled/refunded.", "warning")
             return redirect(url_for("admin.refund"))
 
-        # Refund points to the student wallet
+        # Refund points to the student wallet with 2% rule
+        refund_points = round(booking.points_used * 1.02, 2)
         student = User.get_by_id(booking.student_id)
         if student:
-            student.update_wallet(booking.points_used)
+            student.update_wallet(refund_points)
             # Create transaction record for refund (as credit to student)
             Transaction.create_transaction(
                 user_id=student.id,
                 type_str="refund",
-                points=booking.points_used,
+                points=refund_points,
                 amount=0,
                 status="success"
             )
@@ -236,3 +271,35 @@ def toggle_user_status(user_id):
         flash("User not found.", "danger")
 
     return redirect(url_for("admin.users"))
+
+@admin_bp.route("/bookings")
+@login_required
+def bookings():
+    if current_user.role != "admin":
+        return redirect(url_for("auth.dashboard_redirect"))
+
+    db = get_db()
+    bookings_cursor = db.bookings.find({}).sort("created_at", -1)
+    bookings_list = []
+    for bk in bookings_cursor:
+        bk["id"] = str(bk["_id"])
+        # Fetch details
+        usr = User.get_by_id(bk["student_id"])
+        bk["student_name"] = usr.profile.get("name", "Student") if usr else "Student"
+        bk["student_email"] = usr.email if usr else ""
+
+        cls = ClassModel.get_by_id(bk["class_id"])
+        if cls:
+            bk["class_date"] = cls.date
+            bk["class_time"] = cls.time
+            bk["class_type"] = cls.class_type
+            bk["subject"] = cls.subject
+        else:
+            bk["class_date"] = "N/A"
+            bk["class_time"] = "N/A"
+            bk["class_type"] = "N/A"
+            bk["subject"] = "Math"
+
+        bookings_list.append(bk)
+
+    return render_template("admin/bookings.html", bookings=bookings_list)

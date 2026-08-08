@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ config.LABELS.profile_title }} - {{ config.SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div style="max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 3rem;" class="responsive-dashboard-grid animate-fade-in">
+
+    <!-- Left Column: Profile details -->
+    <div>
+        <div class="glass-card" style="margin-bottom: 0;">
+            <div class="auth-header" style="text-align: center; margin-bottom: 2rem;">
+                <div class="user-avatar" style="width: 72px; height: 72px; font-size: 2rem; margin: 0 auto 1.5rem auto;">
+                    {{ (current_user.profile.name or current_user.username)[0].upper() }}
+                </div>
+                <h1 style="font-size: 1.75rem; font-weight: 700;">{{ config.LABELS.profile_title }}</h1>
+                <p style="color: var(--text-secondary); font-size: 0.9rem;">Manage your personal details and affiliation preferences</p>
+            </div>
+
+            <div style="background-color: var(--bg-primary); padding: 1.5rem; border-radius: var(--border-radius-md); margin-bottom: 2rem; border: 1px solid var(--border-color);">
+                <h3 style="font-size: 1.1rem; margin-bottom: 1rem;"><i class="fa-solid fa-circle-info text-primary"></i> Account Credentials</h3>
+                <div style="display: grid; grid-template-columns: 1fr; gap: 1.25rem; font-size: 0.95rem;">
+                    <div>
+                        <span style="color: var(--text-secondary); font-weight: 600; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px;">{{ config.LABELS.username_label }}:</span>
+                        <div style="font-weight: 700; margin-top: 0.15rem;">@{{ current_user.username }}</div>
+                    </div>
+                    <div>
+                        <span style="color: var(--text-secondary); font-weight: 600; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px;">{{ config.LABELS.email_address }}:</span>
+                        <div style="font-weight: 700; margin-top: 0.15rem;">{{ current_user.email }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <form method="POST" action="{{ url_for('auth.profile') }}">
+                <div class="form-group">
+                    <label for="name">{{ config.LABELS.student_full_name }}</label>
+                    <input type="text" id="name" name="name" class="form-control" value="{{ current_user.profile.name or '' }}" placeholder="Jane Doe" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="phone">{{ config.LABELS.phone_number }}</label>
+                    <input type="tel" id="phone" name="phone" class="form-control" value="{{ current_user.profile.phone or '' }}" placeholder="9876543210">
+                </div>
+
+                <div class="form-group">
+                    <label for="board">{{ config.LABELS.board_label }}</label>
+                    <select id="board" name="board" class="form-control">
+                        <option value="CBSE" {% if current_user.board == 'CBSE' %}selected{% endif %}>CBSE</option>
+                        <option value="ICSE" {% if current_user.board == 'ICSE' %}selected{% endif %}>ICSE</option>
+                        <option value="State" {% if current_user.board == 'State' %}selected{% endif %}>State</option>
+                        <option value="Other" {% if current_user.board == 'Other' %}selected{% endif %}>Other</option>
+                    </select>
+                </div>
+
+                <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+                    <a href="{{ url_for('student.dashboard') }}" class="btn-secondary" style="flex: 1; text-align: center;">
+                        {{ config.LABELS.back_to_dashboard }}
+                    </a>
+                    <button type="submit" class="btn-primary" style="flex: 1.5; justify-content: center;">
+                        {{ config.LABELS.save_changes_button }} <i class="fa-solid fa-floppy-disk"></i>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Right Column: Change password -->
+    <div>
+        <div class="glass-card" style="margin-bottom: 0;">
+            <div class="auth-header" style="text-align: center; margin-bottom: 2rem;">
+                <div style="font-size: 3rem; color: var(--primary-color); margin-bottom: 1.5rem;">
+                    <i class="fa-solid fa-lock"></i>
+                </div>
+                <h2 style="font-size: 1.75rem; font-weight: 700;">{{ config.LABELS.change_password_title }}</h2>
+                <p style="color: var(--text-secondary); font-size: 0.9rem;">Change your login security credentials</p>
+            </div>
+
+            <form method="POST" action="{{ url_for('auth.change_password') }}">
+                <div class="form-group">
+                    <label for="old_password">{{ config.LABELS.old_password }}</label>
+                    <input type="password" id="old_password" name="old_password" class="form-control" placeholder="••••••••" required>
+                </div>
+
+                <div class="form-group" style="margin-top: 1.5rem;">
+                    <label for="new_password">{{ config.LABELS.new_password }}</label>
+                    <input type="password" id="new_password" name="new_password" class="form-control" placeholder="Minimum 6 characters" required minlength="6">
+                </div>
+
+                <div class="form-group">
+                    <label for="confirm_password">{{ config.LABELS.confirm_password }}</label>
+                    <input type="password" id="confirm_password" name="confirm_password" class="form-control" placeholder="••••••••" required minlength="6">
+                </div>
+
+                <button type="submit" class="btn-primary" style="width: 100%; justify-content: center; margin-top: 2rem; background-color: var(--primary-color); box-shadow: 0 4px 15px rgba(26, 115, 232, 0.15);">
+                    {{ config.LABELS.change_password_button }} <i class="fa-solid fa-lock-check"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+</div>
+
+<style>
+@media (max-width: 992px) {
+    .responsive-dashboard-grid {
+        grid-template-columns: 1fr !important;
+        gap: 2rem !important;
+    }
+}
+</style>
+{% endblock %}

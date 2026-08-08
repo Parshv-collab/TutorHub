@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ config.LABELS.wallet_balance }} - {{ config.SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div style="max-width: 1100px; margin: 0 auto;" class="animate-fade-in">
+    <div class="dashboard-header" style="margin-bottom: 3rem;">
+        <div>
+            <p class="badge badge-primary"><i class="fa-solid fa-wallet"></i> {{ config.LABELS.wallet_balance | upper }}</p>
+            <h1 style="margin-top: 0.5rem; font-size: 2.25rem;">{{ config.LABELS.wallet_balance }}</h1>
+            <p style="color: var(--text-secondary);">Manage your learning points balance and view all historical transactions.</p>
+        </div>
+        <div>
+            <a href="{{ url_for('payment.buy_points') }}" class="btn-primary" style="padding: 0.9rem 1.75rem;">
+                <i class="fa-solid fa-plus"></i> {{ config.LABELS.buy_points_button }}
+            </a>
+        </div>
+    </div>
+
+    <!-- Balance & Conversion Guide Cards -->
+    <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 3rem; margin-bottom: 4rem;" class="responsive-dashboard-grid">
+        <div class="metric-card" style="flex-direction: column; align-items: flex-start; justify-content: space-between; min-height: 180px; padding: 2.5rem;">
+            <p style="color: var(--text-secondary); font-size: 0.85rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 0;">{{ config.LABELS.wallet_balance }}</p>
+            <h2 style="font-size: 3.25rem; font-weight: 800; color: var(--primary-color); line-height: 1; margin: 0.5rem 0;">
+                {{ current_user.wallet.points }} <span style="font-size: 1.25rem; color: var(--text-secondary); font-weight: 500;">pts</span>
+            </h2>
+            <span style="font-size: 0.95rem; color: var(--text-secondary); font-weight: 600;">Equivalent to ₹{{ current_user.wallet.points }} INR</span>
+        </div>
+
+        <div class="metric-card" style="font-size: 0.95rem; line-height: 1.8; justify-content: space-between; align-items: center; padding: 2.5rem;">
+            <div>
+                <h4 style="font-size: 1.25rem; margin-bottom: 0.75rem; color: var(--text-primary);"><i class="fa-solid fa-circle-info text-secondary" style="margin-right: 0.5rem;"></i> {{ config.LABELS.point_valuation }}</h4>
+                <ul style="list-style: none; padding-left: 0; color: var(--text-secondary); display: flex; flex-direction: column; gap: 0.5rem;">
+                    <li><i class="fa-solid fa-check text-primary" style="margin-right: 0.5rem;"></i> {{ config.LABELS.point_value.format(value=config.POINTS_PER_RUPEE) }}</li>
+                    <li><i class="fa-solid fa-check text-primary" style="margin-right: 0.5rem;"></i> {{ config.LABELS.one_on_one_cost.format(points=config.ONE_ON_ONE_COST, rupees=config.get_point_value(config.ONE_ON_ONE_COST)) }}</li>
+                    <li><i class="fa-solid fa-check text-primary" style="margin-right: 0.5rem;"></i> {{ config.LABELS.group_cost.format(points=config.GROUP_COST, rupees=config.get_point_value(config.GROUP_COST)) }}</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Transactions List -->
+    <div class="glass-card">
+        <h2 style="font-size: 1.4rem; margin-bottom: 1.5rem;"><i class="fa-solid fa-receipt text-secondary"></i> Points Transaction History</h2>
+
+        {% if transactions %}
+            <div class="table-responsive">
+                <table class="custom-table" style="margin-top: 0;">
+                    <thead>
+                        <tr>
+                            <th>Date & Time</th>
+                            <th>Transaction ID</th>
+                            <th>Description / Type</th>
+                            <th>Points Delta</th>
+                            <th>Amount (INR)</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for tx in transactions %}
+                            <tr>
+                                <td>{{ tx.created_at.strftime('%Y-%m-%d %H:%M') if tx.created_at else 'N/A' }}</td>
+                                <td><code style="font-family: monospace; font-size: 0.85rem;">{{ tx.id }}</code></td>
+                                <td style="text-transform: capitalize; font-weight: 600;">
+                                    {{ tx.type.replace('_', ' ') }}
+                                </td>
+                                <td>
+                                    <strong style="color: {% if tx.points > 0 %}var(--secondary-color){% else %}var(--danger-color){% endif %};">
+                                        {% if tx.points > 0 %}+{% endif %}{{ tx.points }} pts
+                                    </strong>
+                                </td>
+                                <td>
+                                    {% if tx.amount > 0 %}
+                                        ₹{{ tx.amount }}
+                                    {% else %}
+                                        —
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge badge-success">Success</span>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div style="text-align: center; padding: 3rem 1rem; color: var(--text-secondary);">
+                <i class="fa-solid fa-receipt" style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.3;"></i>
+                <p>No point transactions recorded yet.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
