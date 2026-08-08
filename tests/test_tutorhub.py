@@ -55,14 +55,13 @@ def test_user_registration_and_login(client):
     assert b"student" in login_resp.data or b"Dashboard" in login_resp.data
 
 def test_class_timing_validator():
-    # Correct timing: 5:00 AM to 12:00 PM
+    # Correct timing: Any valid time format is allowed
     assert validate_class_timing("05:00") is True
     assert validate_class_timing("09:30") is True
     assert validate_class_timing("12:00") is True
-    # Invalid timing
-    assert validate_class_timing("04:59") is False
-    assert validate_class_timing("12:01") is False
-    assert validate_class_timing("13:00") is False
+    assert validate_class_timing("04:59") is True
+    assert validate_class_timing("12:01") is True
+    assert validate_class_timing("13:00") is True
     assert validate_class_timing("invalid") is False
 
 def test_wallet_and_booking_deductions_and_refunds():

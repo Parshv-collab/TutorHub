@@ -3,18 +3,20 @@
 {% block title %}Manage Classes - TutorHub{% endblock %}
 
 {% block content %}
-<div class="dashboard-header">
+<div class="dashboard-header animate-fade-in" style="margin-bottom: 3rem;">
     <div>
-        <h1>Class Schedule Manager</h1>
-        <p style="color: var(--text-secondary);">Add and monitor your active, filled, or completed classes.</p>
+        <p class="badge badge-success"><i class="fa-solid fa-chalkboard-user"></i> CLASS MANAGEMENT</p>
+        <h1 style="margin-top: 0.5rem; font-size: 2.25rem;">Class Schedule & Tracker</h1>
+        <p style="color: var(--text-secondary); margin-top: 0.25rem;">Create interactive sessions, view student registrations, and track booking history.</p>
     </div>
 </div>
 
-<div class="dashboard-grid" style="grid-template-columns: 1fr 2fr; align-items: start; gap: 2rem;">
-    <!-- Create Class Form -->
-    <div class="glass-card">
-        <h3>Create a Math Class</h3>
-        <hr style="border: none; border-top: 1px solid var(--border-color); margin: 1rem 0;">
+<div class="dashboard-grid" style="display: grid; grid-template-columns: 1fr; gap: 3rem; align-items: start;">
+
+    <!-- Row 1: Create Class Form -->
+    <div class="glass-card animate-fade-in" style="max-width: 700px; margin: 0 auto; width: 100%;">
+        <h2 style="font-size: 1.5rem; margin-bottom: 0.5rem;"><i class="fa-solid fa-calendar-plus text-primary"></i> Create a New Class</h2>
+        <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 2rem;">Input date, timing, max student limit, and custom point charge for your session.</p>
 
         <form method="POST" action="{{ url_for('teacher.manage_classes') }}">
             <div class="form-group">
@@ -23,16 +25,22 @@
             </div>
 
             <div class="form-group">
-                <label for="time">Start Time (5:00 AM to 12:00 PM only)</label>
-                <input type="time" id="time" name="time" class="form-control" placeholder="e.g. 09:30" required>
+                <label for="time">Start Time</label>
+                <input type="time" id="time" name="time" class="form-control" required>
             </div>
 
             <div class="form-group">
                 <label for="class_type">Class Type</label>
-                <select id="class_type" name="class_type" class="form-control" onchange="toggleMaxStudents()">
-                    <option value="1-on-1">1-on-1 Session (10 points)</option>
-                    <option value="Group">Group Session (5 points)</option>
+                <select id="class_type" name="class_type" class="form-control" onchange="toggleMaxStudents()" required>
+                    <option value="1-on-1">1-on-1 Session</option>
+                    <option value="Group">Group Session</option>
                 </select>
+            </div>
+
+            <div class="form-group">
+                <label for="points_required">Points/Charges required for booking</label>
+                <input type="number" id="points_required" name="points_required" class="form-control" value="10" min="1" required>
+                <small style="color: var(--text-secondary); margin-top: 0.35rem; display: block;">Specify the amount of wallet points student pays to attend.</small>
             </div>
 
             <div class="form-group" id="max-students-group" style="display: none;">
@@ -42,7 +50,7 @@
 
             <div class="form-group">
                 <label for="board">Target Academic Board</label>
-                <select id="board" name="board" class="form-control">
+                <select id="board" name="board" class="form-control" required>
                     <option value="CBSE">CBSE</option>
                     <option value="ICSE">ICSE</option>
                     <option value="State">State</option>
@@ -50,25 +58,72 @@
                 </select>
             </div>
 
-            <button type="submit" class="btn-primary" style="width: 100%; justify-content: center; margin-top: 1rem;">
-                Create Class <i class="fa-solid fa-plus"></i>
+            <button type="submit" class="btn-primary" style="width: 100%; justify-content: center; padding: 1.1rem; margin-top: 1.5rem; border-radius: var(--border-radius-md);">
+                Create Class Session <i class="fa-solid fa-plus"></i>
             </button>
         </form>
     </div>
 
-    <!-- Classes List -->
-    <div class="glass-card">
-        <h3>Scheduled Sessions</h3>
-        <hr style="border: none; border-top: 1px solid var(--border-color); margin: 1rem 0;">
+    <!-- Row 2: Live Student Bookings Tracker -->
+    <div class="glass-card animate-fade-in">
+        <h2 style="font-size: 1.5rem; margin-bottom: 0.5rem;"><i class="fa-solid fa-users-rectangle text-secondary"></i> Active Student Bookings</h2>
+        <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 2rem;">Track which students registered for your classes, along with their questions or topic requests.</p>
+
+        {% if active_bookings %}
+            <div class="table-responsive">
+                <table class="custom-table">
+                    <thead>
+                        <tr>
+                            <th>Student Name</th>
+                            <th>Class details</th>
+                            <th>Points Paid</th>
+                            <th>Student Query / Request</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for bk in active_bookings %}
+                            <tr>
+                                <td>
+                                    <strong>{{ bk.student_name }}</strong><br>
+                                    <span style="color: var(--text-secondary); font-size: 0.8rem;">{{ bk.student_email }}</span>
+                                </td>
+                                <td>
+                                    <strong>{{ bk.class_date }}</strong> at {{ bk.class_time }}<br>
+                                    <span class="badge badge-primary" style="font-size: 0.7rem; padding: 0.15rem 0.4rem; margin-top: 0.25rem;">{{ bk.class_type }}</span>
+                                </td>
+                                <td><strong style="color: var(--secondary-color);">{{ bk.points_used }} pts</strong></td>
+                                <td>
+                                    <div style="background-color: var(--bg-primary); padding: 0.75rem 1rem; border-radius: 8px; font-size: 0.85rem; max-width: 350px;">
+                                        {{ bk.query or "No query submitted" }}
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div style="text-align: center; padding: 3rem 0; color: var(--text-secondary);">
+                <i class="fa-regular fa-folder-open" style="font-size: 2.5rem; margin-bottom: 1rem; color: var(--border-color);"></i>
+                <p>No active student bookings found yet.</p>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Row 3: Scheduled Sessions List -->
+    <div class="glass-card animate-fade-in">
+        <h2 style="font-size: 1.5rem; margin-bottom: 0.5rem;"><i class="fa-solid fa-list-check text-accent"></i> Scheduled Sessions</h2>
+        <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 2rem;">A list of upcoming available or booked classes. Mark them as complete after teaching.</p>
 
         {% if classes %}
             <div class="table-responsive">
-                <table class="custom-table" style="margin-top: 0;">
+                <table class="custom-table">
                     <thead>
                         <tr>
                             <th>Date & Time</th>
                             <th>Type</th>
                             <th>Board</th>
+                            <th>Points / Charges</th>
                             <th>Students</th>
                             <th>Status</th>
                             <th>Action</th>
@@ -78,24 +133,25 @@
                         {% for cls in classes %}
                             <tr>
                                 <td><strong>{{ cls.date }}</strong><br><span style="color: var(--text-secondary); font-size: 0.8rem;">{{ cls.time }}</span></td>
-                                <td><span style="background-color: var(--border-color); font-size: 0.75rem; padding: 0.2rem 0.5rem; border-radius: 8px;">{{ cls.class_type }}</span></td>
+                                <td><span class="badge badge-primary">{{ cls.class_type }}</span></td>
                                 <td><strong>{{ cls.board }}</strong></td>
+                                <td><strong style="color: var(--primary-color);">{{ cls.points_required }} pts</strong></td>
                                 <td>{{ cls.current_students }} / {{ cls.max_students }}</td>
                                 <td>
                                     {% if cls.status == 'available' %}
-                                        <span style="color: var(--accent-color); font-weight: 600;"><i class="fa-solid fa-circle"></i> Available</span>
+                                        <span style="color: var(--primary-color); font-weight: 600;"><i class="fa-solid fa-circle" style="font-size: 0.65rem;"></i> Available</span>
                                     {% elif cls.status == 'booked' %}
-                                        <span style="color: var(--warning-color); font-weight: 600;"><i class="fa-solid fa-circle-check"></i> Booked</span>
+                                        <span style="color: var(--accent-color); font-weight: 600;"><i class="fa-solid fa-circle" style="font-size: 0.65rem;"></i> Booked</span>
                                     {% elif cls.status == 'completed' %}
-                                        <span style="color: var(--success-color); font-weight: 600;"><i class="fa-solid fa-check-double"></i> Completed</span>
+                                        <span style="color: var(--secondary-color); font-weight: 600;"><i class="fa-solid fa-circle-check" style="font-size: 0.65rem;"></i> Completed</span>
                                     {% elif cls.status == 'cancelled' %}
-                                        <span style="color: var(--text-secondary); font-weight: 600;"><i class="fa-solid fa-ban"></i> Cancelled</span>
+                                        <span style="color: var(--text-secondary); font-weight: 600;"><i class="fa-solid fa-ban" style="font-size: 0.65rem;"></i> Cancelled</span>
                                     {% endif %}
                                 </td>
                                 <td>
                                     {% if cls.status in ['available', 'booked'] %}
                                         <form method="POST" action="{{ url_for('teacher.complete_class', class_id=cls.id) }}">
-                                            <button type="submit" class="btn-primary" style="font-size: 0.8rem; padding: 0.4rem 0.8rem; border-radius: 12px; background: var(--success-color);">
+                                            <button type="submit" class="btn-primary" style="font-size: 0.8rem; padding: 0.5rem 1rem; border-radius: 8px; background: var(--secondary-color); box-shadow: none;">
                                                 Complete <i class="fa-solid fa-check"></i>
                                             </button>
                                         </form>
@@ -109,9 +165,56 @@
                 </table>
             </div>
         {% else %}
-            <p style="color: var(--text-secondary); text-align: center; padding: 3rem 0;">No scheduled classes yet. Create one on the left!</p>
+            <p style="color: var(--text-secondary); text-align: center; padding: 3rem 0;">No scheduled classes yet. Create one above!</p>
         {% endif %}
     </div>
+
+    <!-- Row 4: Past Bookings & Classes History -->
+    <div class="glass-card animate-fade-in">
+        <h2 style="font-size: 1.5rem; margin-bottom: 0.5rem;"><i class="fa-solid fa-clock-rotate-left text-primary"></i> Class & Session History</h2>
+        <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 2rem;">A log of completed and processed sessions that you have hosted.</p>
+
+        {% if booking_history %}
+            <div class="table-responsive">
+                <table class="custom-table">
+                    <thead>
+                        <tr>
+                            <th>Student Name</th>
+                            <th>Class Date & Time</th>
+                            <th>Type</th>
+                            <th>Charges</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for bk in booking_history %}
+                            <tr>
+                                <td>
+                                    <strong>{{ bk.student_name }}</strong><br>
+                                    <span style="color: var(--text-secondary); font-size: 0.8rem;">{{ bk.student_email }}</span>
+                                </td>
+                                <td>{{ bk.class_date }} at {{ bk.class_time }}</td>
+                                <td><span class="badge badge-success">{{ bk.class_type }}</span></td>
+                                <td><strong>{{ bk.points_required }} pts</strong></td>
+                                <td>
+                                    {% if bk.status == 'completed' %}
+                                        <span style="color: var(--secondary-color); font-weight: 600;"><i class="fa-solid fa-check-double"></i> Completed</span>
+                                    {% else %}
+                                        <span style="color: var(--text-secondary); font-weight: 600;"><i class="fa-solid fa-circle-xmark"></i> Cancelled</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div style="text-align: center; padding: 3rem 0; color: var(--text-secondary);">
+                <p>No past processed class history found.</p>
+            </div>
+        {% endif %}
+    </div>
+
 </div>
 
 <script>

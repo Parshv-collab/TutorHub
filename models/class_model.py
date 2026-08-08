@@ -31,9 +31,16 @@ class ClassModel:
         return None
 
     @staticmethod
-    def create_class(teacher_id, date, time, class_type="1-on-1", board="CBSE", max_students=1, subject="Math"):
+    def create_class(teacher_id, date, time, class_type="1-on-1", board="CBSE", max_students=1, subject="Math", points_required=None):
         db = get_db()
-        points_required = 10 if class_type == "1-on-1" else 5
+        if points_required is None:
+            points_required = 10 if class_type == "1-on-1" else 5
+        else:
+            try:
+                points_required = int(points_required)
+            except (ValueError, TypeError):
+                points_required = 10 if class_type == "1-on-1" else 5
+
         if class_type == "1-on-1":
             max_students = 1
 

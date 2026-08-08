@@ -14,8 +14,8 @@ def create_razorpay_order(amount_in_rs):
     """
     amount_in_paise = int(amount_in_rs * 100)
 
-    if razorpay_client is None or Config.RAZORPAY_KEY_ID == "rzp_test_tutorhub":
-        # Create a mock order structure for local testing/development
+    # If IS_TEST is active, allow generating mock order structure for local testing/development
+    if Config.IS_TEST:
         import uuid
         return {
             "id": f"order_{uuid.uuid4().hex[:12]}",
@@ -23,6 +23,10 @@ def create_razorpay_order(amount_in_rs):
             "currency": "INR",
             "status": "created"
         }
+
+    # If not testing mode, strict real Razorpay integration is forced
+    if razorpay_client is None:
+        raise ConnectionError("Razorpay client is not initialized.")
 
     try:
         data = {
@@ -34,14 +38,8 @@ def create_razorpay_order(amount_in_rs):
         return order
     except Exception as e:
         print(f"Razorpay Order Error: {e}")
-        # Revert to fallback mock Order
-        import uuid
-        return {
-            "id": f"order_{uuid.uuid4().hex[:12]}",
-            "amount": amount_in_paise,
-            "currency": "INR",
-            "status": "created"
-        }
+        # Under production/live (IS_TEST = False), do NOT fall back to a mock order. Raise the exception!
+        raise e
 
 def verify_payment_signature(razorpay_payment_id, razorpay_order_id, razorpay_signature):
     """
@@ -51,8 +49,8 @@ def verify_payment_signature(razorpay_payment_id, razorpay_order_id, razorpay_si
     if not razorpay_payment_id or not razorpay_order_id or not razorpay_signature:
         raise ValueError("Strict Verification Error: Missing critical signature block (payment_id, order_id, or signature).")
 
-    # If the key is the default mock key, skip real verification but we've already validated blocks are non-empty
-    if Config.RAZORPAY_KEY_ID == "rzp_test_tutorhub":
+    # If testing mode is enabled, skip real verification
+    if Config.IS_TEST:
         return True
 
     if razorpay_client is None:

@@ -35,6 +35,8 @@
                         <a href="{{ url_for('teacher.earnings') }}" class="nav-btn"><i class="fa-solid fa-coins"></i> Earnings</a>
                     {% elif current_user.role == 'admin' %}
                         <a href="{{ url_for('admin.dashboard') }}" class="nav-btn"><i class="fa-solid fa-gauge"></i> Admin Panel</a>
+                        <a href="{{ url_for('teacher.manage_classes') }}" class="nav-btn"><i class="fa-solid fa-chalkboard-user"></i> Manage Classes</a>
+                        <a href="{{ url_for('teacher.earnings') }}" class="nav-btn"><i class="fa-solid fa-coins"></i> Earnings</a>
                         <a href="{{ url_for('admin.users') }}" class="nav-btn">Users</a>
                         <a href="{{ url_for('admin.transactions') }}" class="nav-btn">Transactions</a>
                         <a href="{{ url_for('admin.pending_teachers') }}" class="nav-btn">Verifications</a>
