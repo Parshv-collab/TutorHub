@@ -15,7 +15,7 @@ teacher_bp = Blueprint("teacher", __name__)
 @teacher_bp.route("/dashboard")
 @login_required
 def dashboard():
-    if current_user.role != "teacher":
+    if current_user.role not in ["teacher", "admin"]:
         return redirect(url_for("auth.dashboard_redirect"))
 
     teacher = Teacher.get_by_user_id(current_user.id)
@@ -23,12 +23,25 @@ def dashboard():
         flash("Teacher profile not found.", "danger")
         return redirect(url_for("auth.logout"))
 
-    return render_template("teacher/dashboard.html", teacher=teacher, current_user=current_user)
+    db = get_db()
+    # Fetch some summary stats for the teacher dashboard
+    created_classes_count = db.classes.count_documents({"teacher_id": ObjectId(teacher.id)})
+    completed_classes_count = db.classes.count_documents({"teacher_id": ObjectId(teacher.id), "status": "completed"})
+    active_bookings_count = db.bookings.count_documents({"teacher_id": ObjectId(teacher.id), "status": "confirmed"})
+
+    return render_template(
+        "teacher/dashboard.html",
+        teacher=teacher,
+        current_user=current_user,
+        created_classes_count=created_classes_count,
+        completed_classes_count=completed_classes_count,
+        active_bookings_count=active_bookings_count
+    )
 
 @teacher_bp.route("/manage-classes", methods=["GET", "POST"])
 @login_required
 def manage_classes():
-    if current_user.role != "teacher":
+    if current_user.role not in ["teacher", "admin"]:
         return redirect(url_for("auth.dashboard_redirect"))
 
     teacher = Teacher.get_by_user_id(current_user.id)
@@ -46,9 +59,19 @@ def manage_classes():
         board = request.form.get("board", "CBSE").strip()
         max_students = int(request.form.get("max_students", 1))
 
+        # Charges inputted by the teacher
+        points_required = request.form.get("points_required")
+        if points_required:
+            try:
+                points_required = int(points_required)
+            except ValueError:
+                points_required = 10 if class_type == "1-on-1" else 5
+        else:
+            points_required = 10 if class_type == "1-on-1" else 5
+
         # Timing validation
         if not validate_class_timing(time):
-            flash("Classes can only be created between 5:00 AM and 12:00 PM.", "danger")
+            flash("Invalid time format. Please enter a valid time (HH:MM).", "danger")
             return redirect(url_for("teacher.manage_classes"))
 
         # Subject is Math only
@@ -62,7 +85,8 @@ def manage_classes():
                 class_type=class_type,
                 board=board,
                 max_students=max_students,
-                subject=subject
+                subject=subject,
+                points_required=points_required
             )
             flash("Class created successfully!", "success")
         except Exception as e:
@@ -77,12 +101,60 @@ def manage_classes():
         cls["id"] = str(cls["_id"])
         classes_list.append(cls)
 
-    return render_template("teacher/manage_classes.html", classes=classes_list, teacher=teacher)
+    # Fetch active student bookings for tracking
+    bookings_cursor = db.bookings.find({"teacher_id": ObjectId(teacher.id)}).sort("created_at", -1)
+    active_bookings = []
+    booking_history = []
+
+    for bk in bookings_cursor:
+        bk["id"] = str(bk["_id"])
+        # Student info
+        student_user = User.get_by_id(bk["student_id"])
+        if student_user:
+            bk["student_name"] = student_user.profile.get("name") or student_user.username
+            bk["student_email"] = student_user.email
+            bk["student_phone"] = student_user.profile.get("phone") or "N/A"
+        else:
+            bk["student_name"] = "Registered Student"
+            bk["student_email"] = "N/A"
+            bk["student_phone"] = "N/A"
+
+        # Class info
+        cls_data = db.classes.find_one({"_id": bk["class_id"]})
+        if cls_data:
+            bk["class_date"] = cls_data.get("date")
+            bk["class_time"] = cls_data.get("time")
+            bk["class_type"] = cls_data.get("class_type")
+            bk["points_required"] = cls_data.get("points_required")
+            bk["subject"] = cls_data.get("subject")
+            bk["class_status"] = cls_data.get("status")
+            bk["query"] = cls_data.get("query", "")
+        else:
+            bk["class_date"] = "N/A"
+            bk["class_time"] = "N/A"
+            bk["class_type"] = "1-on-1"
+            bk["points_required"] = 10
+            bk["subject"] = "Math"
+            bk["class_status"] = "cancelled"
+            bk["query"] = ""
+
+        if bk.get("status") == "confirmed":
+            active_bookings.append(bk)
+        else:
+            booking_history.append(bk)
+
+    return render_template(
+        "teacher/manage_classes.html",
+        classes=classes_list,
+        teacher=teacher,
+        active_bookings=active_bookings,
+        booking_history=booking_history
+    )
 
 @teacher_bp.route("/earnings")
 @login_required
 def earnings():
-    if current_user.role != "teacher":
+    if current_user.role not in ["teacher", "admin"]:
         return redirect(url_for("auth.dashboard_redirect"))
 
     teacher = Teacher.get_by_user_id(current_user.id)
@@ -106,7 +178,7 @@ def earnings():
 @teacher_bp.route("/complete-class/<class_id>", methods=["POST"])
 @login_required
 def complete_class(class_id):
-    if current_user.role != "teacher":
+    if current_user.role not in ["teacher", "admin"]:
         return redirect(url_for("auth.dashboard_redirect"))
 
     teacher = Teacher.get_by_user_id(current_user.id)
@@ -137,16 +209,13 @@ def complete_class(class_id):
         {"$set": {"status": "completed"}}
     )
 
-    # Teacher receives points (10 for 1-on-1, 5 per student for group if we do group billing, or standard points_required * students)
-    # The requirement says "teacher's earnings (points)".
-    # Let's credit the teacher based on: points_required * current_students
+    # Teacher receives points inputted at class creation times max current_students
     earned_points = cls.points_required * max(1, cls.current_students)
 
     # Credit points to teacher user profile (wallet or dedicated earnings counters)
-    # Teacher earnings points go directly to the teacher's User wallet so they can see or cash out, or we increment total_points
     teacher.add_earnings(earned_points)
 
-    # Also optionally add points to the teacher's User wallet
+    # Also credit points to the teacher's User wallet
     teacher_user = User.get_by_id(teacher.user_id)
     if teacher_user:
         teacher_user.update_wallet(earned_points)

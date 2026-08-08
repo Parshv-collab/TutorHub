@@ -3,41 +3,41 @@
 {% block title %}Register - TutorHub{% endblock %}
 
 {% block content %}
-<div class="auth-page-wrapper">
-    <div class="auth-container glass-card animate-fade-in">
-        <div class="auth-header">
-            <h1 style="font-size: 1.85rem; font-weight: 700;"><i class="fa-solid fa-graduation-cap text-primary"></i> TutorHub</h1>
-            <h2 style="font-size: 1.4rem; margin-top: 0.5rem; font-weight: 600;">Join TutorHub</h2>
-            <p style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 0.25rem;">Premium 1-on-1 tutoring at your fingertips</p>
+<div class="auth-page-wrapper" style="padding: 4rem 2rem;">
+    <div class="auth-container glass-card animate-fade-in" style="padding: 3.5rem; max-width: 500px;">
+        <div class="auth-header" style="text-align: center; margin-bottom: 2.5rem;">
+            <div style="font-size: 2.5rem; color: var(--primary-color); margin-bottom: 0.5rem;"><i class="fa-solid fa-graduation-cap"></i></div>
+            <h1 style="font-size: 2rem; font-weight: 800; letter-spacing: -0.04em;">Join TutorHub</h1>
+            <p style="color: var(--text-secondary); font-size: 1rem; margin-top: 0.5rem; margin-bottom: 0;">Premium 1-on-1 tutoring at your fingertips.</p>
         </div>
 
-        <form method="POST" action="{{ url_for('auth.register') }}" style="margin-top: 1.5rem;">
-            <div class="form-group">
+        <form method="POST" action="{{ url_for('auth.register') }}">
+            <div class="form-group" style="margin-bottom: 1.5rem;">
                 <label for="name">Full Name</label>
                 <input type="text" id="name" name="name" class="form-control" placeholder="Jane Doe" required>
             </div>
 
-            <div class="form-group">
+            <div class="form-group" style="margin-bottom: 1.5rem;">
                 <label for="username">Username</label>
                 <input type="text" id="username" name="username" class="form-control" placeholder="jane_doe" required>
             </div>
 
-            <div class="form-group">
+            <div class="form-group" style="margin-bottom: 1.5rem;">
                 <label for="email">Email Address</label>
                 <input type="email" id="email" name="email" class="form-control" placeholder="jane@example.com" required>
             </div>
 
-            <div class="form-group">
+            <div class="form-group" style="margin-bottom: 1.5rem;">
                 <label for="phone">Phone Number</label>
                 <input type="tel" id="phone" name="phone" class="form-control" placeholder="9876543210">
             </div>
 
-            <div class="form-group">
+            <div class="form-group" style="margin-bottom: 1.5rem;">
                 <label for="password">Password</label>
                 <input type="password" id="password" name="password" class="form-control" placeholder="Minimum 6 characters" required minlength="6">
             </div>
 
-            <div class="form-group">
+            <div class="form-group" style="margin-bottom: 1.5rem;">
                 <label for="role">I want to register as a</label>
                 <select id="role" name="role" class="form-control" onchange="toggleBoardSelect()">
                     <option value="student">Student</option>
@@ -46,7 +46,7 @@
                 </select>
             </div>
 
-            <div class="form-group" id="board-form-group">
+            <div class="form-group" id="board-form-group" style="margin-bottom: 1.5rem;">
                 <label for="board">Board Affiliation</label>
                 <select id="board" name="board" class="form-control">
                     <option value="CBSE">CBSE</option>
@@ -56,19 +56,19 @@
                 </select>
             </div>
 
-            <div class="form-group" id="qualification-form-group" style="display: none;">
+            <div class="form-group" id="qualification-form-group" style="display: none; margin-bottom: 1.5rem;">
                 <label for="qualification">Teacher Qualification / Credentials</label>
                 <input type="text" id="qualification" name="qualification" class="form-control" placeholder="E.g., B.Ed, 5+ years experience in Mathematics">
             </div>
 
-            <button type="submit" class="btn-primary" style="width: 100%; justify-content: center; margin-top: 1.25rem; font-size: 1rem; padding: 0.8rem;">
+            <button type="submit" class="btn-primary" style="width: 100%; justify-content: center; padding: 1rem; font-size: 1.05rem; border-radius: var(--border-radius-md); margin-top: 1rem;">
                 Sign Up <i class="fa-solid fa-user-plus"></i>
             </button>
         </form>
 
-        <div style="text-align: center; margin-top: 1.5rem;">
-            <span style="color: var(--text-secondary); font-size: 0.9rem;">Already have an account? </span>
-            <a href="{{ url_for('auth.login') }}" style="font-weight: 600; text-decoration: none;">Sign In</a>
+        <div style="text-align: center; margin-top: 2.5rem; border-top: 1px solid var(--border-color); padding-top: 1.5rem;">
+            <span style="color: var(--text-secondary); font-size: 0.95rem;">Already have an account? </span>
+            <a href="{{ url_for('auth.login') }}" style="font-weight: 600;">Sign In</a>
         </div>
     </div>
 </div>
