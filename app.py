@@ -99,17 +99,34 @@ def create_app():
         curr = get_user_currency()
         return format_currency(rupees, curr)
 
-    def translate_labels_dict(labels_dict, lang):
-        from services.language import translate_text
-        if lang == "en":
-            return labels_dict
-        translated = {}
-        for key, val in labels_dict.items():
-            if isinstance(val, str):
-                translated[key] = translate_text(val, lang)
-            else:
-                translated[key] = val
-        return translated
+    class LazyTranslationDict:
+        def __init__(self, original_dict, lang):
+            self._original_dict = original_dict
+            self._lang = lang
+            self._cached_translations = {}
+
+        def __getitem__(self, key):
+            if key not in self._original_dict:
+                raise KeyError(key)
+            val = self._original_dict[key]
+            if self._lang == "en" or not isinstance(val, str):
+                return val
+            if key not in self._cached_translations:
+                from services.language import translate_text
+                self._cached_translations[key] = translate_text(val, self._lang)
+            return self._cached_translations[key]
+
+        def __getattr__(self, name):
+            try:
+                return self[name]
+            except KeyError:
+                raise AttributeError(name)
+
+        def get(self, key, default=None):
+            try:
+                return self[key]
+            except KeyError:
+                return default
 
     @app.context_processor
     def inject_config():
@@ -123,12 +140,19 @@ def create_app():
         lang = get_user_language()
         curr = get_user_currency()
 
-        # Dynamic translation of LABELS
-        translated_labels = translate_labels_dict(Config.LABELS, lang)
+        # Lazy translation of LABELS to avoid blocking API queries at startup
+        translated_labels = LazyTranslationDict(Config.LABELS, lang)
 
         class TranslatedConfig:
-            SITE_NAME = translate_text(Config.SITE_NAME, lang)
-            SITE_TAGLINE = translate_text(Config.SITE_TAGLINE, lang)
+            # Site tagline & logo - translate lazily or instantly
+            @property
+            def SITE_NAME(self):
+                return translate_text(Config.SITE_NAME, lang)
+
+            @property
+            def SITE_TAGLINE(self):
+                return translate_text(Config.SITE_TAGLINE, lang)
+
             SITE_LOGO = Config.SITE_LOGO
 
             # Re-expose config class methods and flags
