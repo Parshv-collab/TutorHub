@@ -484,3 +484,15 @@ def test_multi_currency_and_language_support(client):
     assert user_doc["country"] == "United States"
     assert user_doc["currency"] == "USD"
     assert user_doc["language"] == "es"
+
+def test_translation_disabled():
+    from config import Config
+    from services.language import translate_text
+
+    # Temporarily set to False
+    original_val = Config.ENABLE_TRANSLATION
+    Config.ENABLE_TRANSLATION = False
+    try:
+        assert translate_text("Hello", "es") == "Hello"
+    finally:
+        Config.ENABLE_TRANSLATION = original_val

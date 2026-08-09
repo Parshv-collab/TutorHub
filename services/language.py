@@ -125,7 +125,12 @@ def get_browser_language(request):
     return "en"
 
 def translate_text(text, target_lang):
-    """Dynamically translate text using Google Translate API and cache for 24 hours."""
+    """Dynamically translate text using a tiered fallback translation system (Google -> DeepL -> free), with global toggle support, cached for 24 hours."""
+    from config import Config
+    if not Config.ENABLE_TRANSLATION:
+        # Translation feature is globally disabled
+        return text
+
     if not text or not isinstance(text, str):
         return text
     if target_lang == "en":
@@ -151,27 +156,54 @@ def translate_text(text, target_lang):
 
     if cached:
         created_at = cached.get("created_at")
-        if created_at and (now - created_at).total_seconds() < 86400:
-            return cached.get("translated_text", text)
+        if updated_at_val := created_at:
+            if (now - updated_at_val).total_seconds() < 86400:
+                return cached.get("translated_text", text)
 
-    # Call dynamic translation API
+    # Priority Fallback Translation Flow
     translated_text = None
-    api_key = os.environ.get("GOOGLE_TRANSLATE_API_KEY")
 
-    if api_key:
+    # Tier 1: Official Google Translation API
+    google_key = os.environ.get("GOOGLE_TRANSLATE_API_KEY")
+    if google_key and google_key != "your_google_translate_api_key_here":
         try:
             url = "https://translation.googleapis.com/language/translate/v2"
             res = requests.post(url, json={
                 "q": [text_stripped],
                 "target": target_lang
-            }, params={"key": api_key}, timeout=5)
+            }, params={"key": google_key}, timeout=5)
             if res.status_code == 200:
                 data = res.json()
                 translated_text = data["data"]["translations"][0]["translatedText"]
         except Exception:
             pass
 
-    # Fallback to free unauthenticated endpoint
+    # Tier 2: DeepL Translation API
+    deepl_key = os.environ.get("DEEPL_API_KEY")
+    if not translated_text and deepl_key and deepl_key != "your_deepl_api_key_here":
+        try:
+            # Determine API endpoint based on key type
+            if deepl_key.endswith(":fx"):
+                url = "https://api-free.deepl.com/v2/translate"
+            else:
+                url = "https://api.deepl.com/v2/translate"
+
+            headers = {
+                "Authorization": f"DeepL-Auth-Key {deepl_key}"
+            }
+            # DeepL targets must be uppercase (e.g. ES, FR)
+            res = requests.post(url, headers=headers, json={
+                "text": [text_stripped],
+                "target_lang": target_lang.upper()
+            }, timeout=5)
+
+            if res.status_code == 200:
+                data = res.json()
+                translated_text = data["translations"][0]["text"]
+        except Exception:
+            pass
+
+    # Tier 3: Free unauthenticated Google Translate API
     if not translated_text:
         try:
             url = f"https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl={target_lang}&dt=t&q={urllib.parse.quote(text_stripped)}"
