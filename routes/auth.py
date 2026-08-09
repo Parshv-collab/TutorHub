@@ -55,6 +55,16 @@ def register():
     if current_user.is_authenticated:
         return redirect(url_for("auth.dashboard_redirect"))
 
+    from services.currency import COUNTRY_DATA, CURRENCY_DATA, detect_country_currency_by_ip
+    from services.language import SUPPORTED_LANGUAGES, get_browser_language
+
+    # Auto detect
+    user_ip = request.headers.get("X-Forwarded-For", request.remote_addr) or ""
+    if "," in user_ip:
+        user_ip = user_ip.split(",")[0].strip()
+    detected_country, detected_currency = detect_country_currency_by_ip(user_ip)
+    detected_language = get_browser_language(request)
+
     if request.method == "POST":
         username = request.form.get("username", "").strip()
         email = request.form.get("email", "").strip()
@@ -65,41 +75,87 @@ def register():
         board = request.form.get("board", "Other").strip()
         qualification = request.form.get("qualification", "Certified Tutor").strip() or "Certified Tutor"
 
+        country = request.form.get("country", detected_country).strip()
+        currency = request.form.get("currency", detected_currency).strip()
+        language = request.form.get("language", detected_language).strip()
+
         # Validations
         if not username or not email or not password or not name:
             flash("All fields are required.", "danger")
-            return render_template("auth/register.html")
+            return render_template("auth/register.html",
+                                   COUNTRY_DATA=COUNTRY_DATA,
+                                   CURRENCY_DATA=CURRENCY_DATA,
+                                   SUPPORTED_LANGUAGES=SUPPORTED_LANGUAGES,
+                                   detected_country=detected_country,
+                                   detected_currency=detected_currency,
+                                   detected_language=detected_language)
 
         if len(password) < 6:
             flash("Password must be at least 6 characters long.", "danger")
-            return render_template("auth/register.html")
+            return render_template("auth/register.html",
+                                   COUNTRY_DATA=COUNTRY_DATA,
+                                   CURRENCY_DATA=CURRENCY_DATA,
+                                   SUPPORTED_LANGUAGES=SUPPORTED_LANGUAGES,
+                                   detected_country=detected_country,
+                                   detected_currency=detected_currency,
+                                   detected_language=detected_language)
 
         if role == "admin":
             flash("Direct administrator registration is prohibited.", "danger")
-            return render_template("auth/register.html")
+            return render_template("auth/register.html",
+                                   COUNTRY_DATA=COUNTRY_DATA,
+                                   CURRENCY_DATA=CURRENCY_DATA,
+                                   SUPPORTED_LANGUAGES=SUPPORTED_LANGUAGES,
+                                   detected_country=detected_country,
+                                   detected_currency=detected_currency,
+                                   detected_language=detected_language)
 
         if role not in ["student", "teacher", "admin", "ngo_partner"]:
             flash("Invalid role selection.", "danger")
-            return render_template("auth/register.html")
+            return render_template("auth/register.html",
+                                   COUNTRY_DATA=COUNTRY_DATA,
+                                   CURRENCY_DATA=CURRENCY_DATA,
+                                   SUPPORTED_LANGUAGES=SUPPORTED_LANGUAGES,
+                                   detected_country=detected_country,
+                                   detected_currency=detected_currency,
+                                   detected_language=detected_language)
 
         # Check existing user
         if User.get_by_email(email):
             flash("Email already exists.", "danger")
-            return render_template("auth/register.html")
+            return render_template("auth/register.html",
+                                   COUNTRY_DATA=COUNTRY_DATA,
+                                   CURRENCY_DATA=CURRENCY_DATA,
+                                   SUPPORTED_LANGUAGES=SUPPORTED_LANGUAGES,
+                                   detected_country=detected_country,
+                                   detected_currency=detected_currency,
+                                   detected_language=detected_language)
 
         if User.get_by_username(username):
             flash("Username already taken.", "danger")
-            return render_template("auth/register.html")
+            return render_template("auth/register.html",
+                                   COUNTRY_DATA=COUNTRY_DATA,
+                                   CURRENCY_DATA=CURRENCY_DATA,
+                                   SUPPORTED_LANGUAGES=SUPPORTED_LANGUAGES,
+                                   detected_country=detected_country,
+                                   detected_currency=detected_currency,
+                                   detected_language=detected_language)
 
         # Create user
         try:
-            user = User.create_user(username, email, password, role, name, phone, board, qualification)
+            user = User.create_user(username, email, password, role, name, phone, board, qualification, country, currency, language)
             flash("Registration successful. Please login.", "success")
             return redirect(url_for("auth.login"))
         except Exception as e:
             flash(f"Error creating user: {str(e)}", "danger")
 
-    return render_template("auth/register.html")
+    return render_template("auth/register.html",
+                           COUNTRY_DATA=COUNTRY_DATA,
+                           CURRENCY_DATA=CURRENCY_DATA,
+                           SUPPORTED_LANGUAGES=SUPPORTED_LANGUAGES,
+                           detected_country=detected_country,
+                           detected_currency=detected_currency,
+                           detected_language=detected_language)
 
 @auth_bp.route("/login", methods=["GET", "POST"])
 def login():

@@ -22,27 +22,37 @@
 
             <nav class="nav-links">
                 {% if current_user.is_authenticated %}
-                    <span class="welcome-msg">Hello, <strong>{{ current_user.profile.name or current_user.username }}</strong></span>
-                    <a href="{{ url_for('auth.profile') }}" class="nav-btn"><i class="fa-solid fa-user-gear"></i> Profile</a>
+                    <span class="welcome-msg">{{ _('Hello') }}, <strong>{{ current_user.profile.name or current_user.username }}</strong></span>
+
+                    <!-- Profile dropdown menu -->
+                    <div class="user-dropdown" style="position: relative; display: inline-block;">
+                        <button class="nav-btn dropdown-toggle" style="background: none; border: none; cursor: pointer; display: flex; align-items: center; gap: 0.5rem;" onclick="toggleUserDropdown(event)">
+                            <i class="fa-solid fa-user-gear"></i> {{ _('Profile') }} <i class="fa-solid fa-chevron-down" style="font-size: 0.75rem;"></i>
+                        </button>
+                        <div id="userDropdownMenu" class="dropdown-menu" style="display: none; position: absolute; right: 0; top: 100%; background-color: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: var(--border-radius-md); box-shadow: var(--card-shadow-hover); min-width: 200px; z-index: 1000; padding: 0.75rem 0; margin-top: 0.5rem; text-align: left;">
+                            <a href="{{ url_for('auth.profile') }}" style="color: var(--text-primary); padding: 0.75rem 1.5rem; display: flex; align-items: center; gap: 0.75rem; font-weight: 500; font-size: 0.95rem; transition: var(--transition-smooth);"><i class="fa-solid fa-user-circle"></i> {{ _('My Profile') }}</a>
+                            <a href="{{ url_for('settings.regional') }}" style="color: var(--text-primary); padding: 0.75rem 1.5rem; display: flex; align-items: center; gap: 0.75rem; font-weight: 500; font-size: 0.95rem; transition: var(--transition-smooth);"><i class="fa-solid fa-globe"></i> {{ _('Regional Settings') }}</a>
+                        </div>
+                    </div>
 
                     {% if current_user.role == 'student' %}
-                        <a href="{{ url_for('student.dashboard') }}" class="nav-btn"><i class="fa-solid fa-table-columns"></i> Dashboard</a>
-                        <a href="{{ url_for('student.my_bookings') }}" class="nav-btn"><i class="fa-solid fa-calendar-check"></i> My Bookings</a>
-                        <a href="{{ url_for('payment.buy_points') }}" class="nav-btn points-pill"><i class="fa-solid fa-wallet"></i> {{ current_user.wallet.points }} pts</a>
+                        <a href="{{ url_for('student.dashboard') }}" class="nav-btn"><i class="fa-solid fa-table-columns"></i> {{ _('Dashboard') }}</a>
+                        <a href="{{ url_for('student.my_bookings') }}" class="nav-btn"><i class="fa-solid fa-calendar-check"></i> {{ _('My Bookings') }}</a>
+                        <a href="{{ url_for('payment.buy_points') }}" class="nav-btn points-pill"><i class="fa-solid fa-wallet"></i> {{ current_user.wallet.points }} {{ _('pts') }}</a>
                     {% elif current_user.role == 'teacher' %}
-                        <a href="{{ url_for('teacher.dashboard') }}" class="nav-btn"><i class="fa-solid fa-table-columns"></i> Dashboard</a>
-                        <a href="{{ url_for('teacher.manage_classes') }}" class="nav-btn"><i class="fa-solid fa-chalkboard-user"></i> Manage Classes</a>
-                        <a href="{{ url_for('teacher.earnings') }}" class="nav-btn"><i class="fa-solid fa-coins"></i> Earnings</a>
+                        <a href="{{ url_for('teacher.dashboard') }}" class="nav-btn"><i class="fa-solid fa-table-columns"></i> {{ _('Dashboard') }}</a>
+                        <a href="{{ url_for('teacher.manage_classes') }}" class="nav-btn"><i class="fa-solid fa-chalkboard-user"></i> {{ _('Manage Classes') }}</a>
+                        <a href="{{ url_for('teacher.earnings') }}" class="nav-btn"><i class="fa-solid fa-coins"></i> {{ _('Earnings') }}</a>
                     {% elif current_user.role == 'admin' %}
-                        <a href="{{ url_for('admin.dashboard') }}" class="nav-btn"><i class="fa-solid fa-gauge"></i> Admin Panel</a>
+                        <a href="{{ url_for('admin.dashboard') }}" class="nav-btn"><i class="fa-solid fa-gauge"></i> {{ _('Admin Panel') }}</a>
                     {% elif current_user.role == 'ngo_partner' %}
-                        <a href="{{ url_for('ngo.dashboard') }}" class="nav-btn"><i class="fa-solid fa-handshake-angle"></i> NGO Portal</a>
+                        <a href="{{ url_for('ngo.dashboard') }}" class="nav-btn"><i class="fa-solid fa-handshake-angle"></i> {{ _('NGO Portal') }}</a>
                     {% endif %}
 
-                    <a href="{{ url_for('auth.logout') }}" class="logout-btn"><i class="fa-solid fa-sign-out-alt"></i> Logout</a>
+                    <a href="{{ url_for('auth.logout') }}" class="logout-btn"><i class="fa-solid fa-sign-out-alt"></i> {{ _('Logout') }}</a>
                 {% else %}
-                    <a href="{{ url_for('auth.login') }}" class="login-nav">Sign In</a>
-                    <a href="{{ url_for('auth.register') }}" class="register-nav btn-primary">Join Platform</a>
+                    <a href="{{ url_for('auth.login') }}" class="login-nav">{{ _('Sign In') }}</a>
+                    <a href="{{ url_for('auth.register') }}" class="register-nav btn-primary">{{ _('Join Platform') }}</a>
                 {% endif %}
 
                 <button id="theme-toggle" class="theme-toggle-btn" aria-label="Toggle Dark/Light Mode">
@@ -58,7 +68,7 @@
                 <div class="flash-messages">
                     {% for category, message in messages %}
                         <div class="flash-alert alert-{{ category }}">
-                            <span>{{ message }}</span>
+                            <span>{{ _(message) }}</span>
                             <button class="close-flash" onclick="this.parentElement.style.display='none';">&times;</button>
                         </div>
                     {% endfor %}
@@ -71,12 +81,29 @@
 
     <footer class="footer">
         <div class="footer-container">
-            <p>&copy; 2026 {{ config.SITE_NAME or 'TutorHub' }}. Built with elegance and performance.</p>
+            <p>&copy; 2026 {{ config.SITE_NAME or 'TutorHub' }}. {{ _('Built with elegance and performance.') }}</p>
             <div class="footer-links">
-                <a href="#ngo-info" class="ngo-link-footer" onclick="openNgoModal()"><i class="fa-solid fa-heart text-danger"></i> NGO Impact Tracking</a>
+                <a href="#ngo-info" class="ngo-link-footer" onclick="openNgoModal()"><i class="fa-solid fa-heart text-danger"></i> {{ _('NGO Impact Tracking') }}</a>
             </div>
         </div>
     </footer>
+
+    <script>
+    function toggleUserDropdown(event) {
+        event.stopPropagation();
+        const menu = document.getElementById("userDropdownMenu");
+        if (menu) {
+            menu.style.display = (menu.style.display === "block") ? "none" : "block";
+        }
+    }
+
+    window.addEventListener("click", function() {
+        const menu = document.getElementById("userDropdownMenu");
+        if (menu) {
+            menu.style.display = "none";
+        }
+    });
+    </script>
 
     <!-- NGO Impact Placeholder Modal -->
     <div id="ngoModal" class="modal">

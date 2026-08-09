@@ -71,11 +71,11 @@
 
     <div class="metric-card" style="font-size: 0.95rem; line-height: 1.8; justify-content: space-between; align-items: center; padding: 2.5rem;">
         <div>
-            <h4 style="font-size: 1.25rem; margin-bottom: 0.75rem; color: var(--text-primary);"><i class="fa-solid fa-circle-info text-secondary" style="margin-right: 0.5rem;"></i> Point Conversion Guide</h4>
+            <h4 style="font-size: 1.25rem; margin-bottom: 0.75rem; color: var(--text-primary);"><i class="fa-solid fa-circle-info text-secondary" style="margin-right: 0.5rem;"></i> {{ _('Point Conversion Guide') }}</h4>
             <ul style="list-style: none; padding-left: 0; color: var(--text-secondary); display: flex; flex-direction: column; gap: 0.5rem;">
-                <li><i class="fa-solid fa-check text-primary" style="margin-right: 0.5rem;"></i> <strong>1 wallet point</strong> is equivalent to <strong>₹1 INR</strong> (1:1 conversion).</li>
-                <li><i class="fa-solid fa-check text-primary" style="margin-right: 0.5rem;"></i> Flexible session charges are decided directly by class instructors.</li>
-                <li><i class="fa-solid fa-check text-primary" style="margin-right: 0.5rem;"></i> Direct secure booking deducts points hold from your wallet.</li>
+                <li><i class="fa-solid fa-check text-primary" style="margin-right: 0.5rem;"></i> {{ _('1 wallet point is equivalent to') }} <strong>{{ format_price(1, is_points=True) }}</strong> (1:1 {{ _('conversion to INR equivalent') }}).</li>
+                <li><i class="fa-solid fa-check text-primary" style="margin-right: 0.5rem;"></i> {{ _('Flexible session charges are decided directly by class instructors.') }}</li>
+                <li><i class="fa-solid fa-check text-primary" style="margin-right: 0.5rem;"></i> {{ _('Direct secure booking deducts points hold from your wallet.') }}</li>
             </ul>
         </div>
         <div class="empty-state-img" style="font-size: 3.5rem; color: var(--border-color); padding-right: 1.5rem; opacity: 0.3;">
@@ -102,7 +102,7 @@
                 <div style="display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1.5rem; color: var(--text-secondary); font-size: 0.95rem;">
                     <div><i class="fa-regular fa-calendar" style="width: 24px; color: var(--primary-color);"></i> {{ cls.date }}</div>
                     <div><i class="fa-regular fa-clock" style="width: 24px; color: var(--primary-color);"></i> {{ cls.time }}</div>
-                    <div><i class="fa-solid fa-wallet" style="width: 24px; color: var(--primary-color);"></i> Charge: <strong style="color: var(--text-primary);">{{ cls.points_required }} pts</strong></div>
+                    <div><i class="fa-solid fa-wallet" style="width: 24px; color: var(--primary-color);"></i> {{ _('Charge:') }} <strong style="color: var(--text-primary);">{{ cls.points_required }} pts ({{ format_price(cls.points_required, is_points=True) }})</strong></div>
                 </div>
             </div>
             <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-color); padding-top: 1.5rem; margin-top: auto;">
@@ -152,6 +152,7 @@
                 <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-color); padding-top: 1.5rem; margin-top: auto;">
                     <div>
                         <span style="font-size: 1.75rem; font-weight: 800; color: var(--text-primary);">{{ cls.points_required }}</span> <span style="font-size: 0.9rem; color: var(--text-secondary); font-weight: 600;">pts</span>
+                        <div style="font-size: 0.85rem; color: var(--secondary-color); font-weight: 600;">{{ format_price(cls.points_required, is_points=True) }}</div>
                     </div>
                     <a href="{{ url_for('student.book_class', class_id=cls.id) }}" class="btn-primary" style="padding: 0.75rem 1.5rem; box-shadow: none;">
                         Book Now <i class="fa-solid fa-chevron-right"></i>
