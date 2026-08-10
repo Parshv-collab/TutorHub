@@ -16,14 +16,21 @@ class Teacher:
         self.availability = teacher_data.get("availability", {
             "monday": [], "tuesday": [], "wednesday": [], "thursday": [], "friday": [], "saturday": [], "sunday": []
         })
+        self.manual_availability = teacher_data.get("manual_availability", {
+            "monday": [], "tuesday": [], "wednesday": [], "thursday": [], "friday": [], "saturday": [], "sunday": []
+        })
 
     def update_availability(self, availability_data):
         db = get_db()
         db.teachers.update_one(
             {"_id": ObjectId(self.id)},
-            {"$set": {"availability": availability_data}}
+            {"$set": {
+                "availability": availability_data,
+                "manual_availability": availability_data
+            }}
         )
         self.availability = availability_data
+        self.manual_availability = availability_data
 
     @staticmethod
     def get_by_user_id(user_id):

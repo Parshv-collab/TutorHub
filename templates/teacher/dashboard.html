@@ -58,7 +58,7 @@
                 <strong>{{ active_bookings_count }}</strong>
             </div>
         </div>
-        <a href="{{ url_for('teacher.manage_classes') }}" style="font-size: 0.9rem; font-weight: 700;"><i class="fa-solid fa-calendar-days"></i> Manage Classes</a>
+        <a href="{{ url_for('teacher.availability') }}" style="font-size: 0.9rem; font-weight: 700;"><i class="fa-solid fa-clock"></i> Manage Availability</a>
     </div>
 
     <!-- Metric Card 3: Verification & Integration -->
@@ -84,6 +84,55 @@
         </div>
         <div style="font-size: 0.82rem; color: var(--text-secondary);">Keep credentials and calendar connection updated.</div>
     </div>
+</div>
+
+<!-- Pending Groups Section -->
+<div class="glass-card animate-fade-in" style="margin-bottom: 3.5rem; padding: 2.5rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+        <h2 style="font-size: 1.5rem; font-weight: 800; margin: 0;"><i class="fa-solid fa-hourglass-half text-warning"></i> Pending Group Requests</h2>
+        <a href="{{ url_for('groups.pending_groups') }}" class="btn-secondary" style="font-size: 0.85rem; padding: 0.5rem 1rem;">View All Pending</a>
+    </div>
+
+    {% if pending_groups %}
+        <div class="table-responsive">
+            <table class="custom-table" style="width: 100%;">
+                <thead>
+                    <tr>
+                        <th>Doubt Details</th>
+                        <th>Created By</th>
+                        <th>Date & Time</th>
+                        <th>Price/Student</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for group in pending_groups[:3] %}
+                        <tr>
+                            <td>
+                                <strong>"{{ group.doubt }}"</strong><br>
+                                <span style="font-size: 0.78rem; color: var(--text-secondary);">Board: {{ group.board }}</span>
+                            </td>
+                            <td>{{ group.creator_name }}</td>
+                            <td>{{ group.scheduled_date }} at {{ group.scheduled_time }}</td>
+                            <td><strong style="color: var(--secondary-color);">{{ group.price_per_student }} pts</strong></td>
+                            <td>
+                                <div style="display: flex; gap: 0.5rem;">
+                                    <form method="POST" action="{{ url_for('groups.accept_group', group_id=group.id) }}">
+                                        <button type="submit" class="btn-primary" style="font-size: 0.75rem; padding: 0.4rem 0.8rem; background-color: var(--secondary-color); box-shadow: none;">Accept</button>
+                                    </form>
+                                    <form method="POST" action="{{ url_for('groups.reject_group', group_id=group.id) }}">
+                                        <button type="submit" class="btn-secondary" style="font-size: 0.75rem; padding: 0.4rem 0.8rem; color: var(--danger-color); border-color: var(--danger-color);">Reject</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p style="color: var(--text-secondary); margin: 0; font-size: 0.95rem;">No group class requests awaiting your approval.</p>
+    {% endif %}
 </div>
 
 <div class="glass-card animate-fade-in" style="border-left: 6px solid var(--secondary-color); padding: 3.5rem;">

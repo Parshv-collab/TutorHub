@@ -130,7 +130,7 @@ class Config:
 
     # ============ FEATURE FLAGS ============
     ENABLE_TEST_BOOKINGS = True
-    ENABLE_DIRECT_RAZORPAY = False
+    ENABLE_DIRECT_RAZORPAY = True
     ENABLE_NGO_PORTAL = True
     ENABLE_EMAIL_OTP = True
     ENABLE_DARK_MODE = False

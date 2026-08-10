@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+
+{% block title %}Join Doubt Group - TutorHub{% endblock %}
+
+{% block content %}
+<div class="auth-container glass-card" style="max-width: 550px; margin: 4rem auto; text-align: center;" class="animate-fade-in">
+    <div style="font-size: 3.5rem; color: var(--secondary-color); margin-bottom: 1.5rem;">
+        <i class="fa-solid fa-user-plus"></i>
+    </div>
+
+    <h2 style="font-size: 1.75rem; margin-bottom: 0.5rem; font-weight: 800;">Join Doubt Group Class</h2>
+    <p style="color: var(--text-secondary); margin-bottom: 2rem;">
+        You have been invited by <strong>{{ creator_name }}</strong> to join their doubt study group.
+    </p>
+
+    <!-- Group Information Card -->
+    <div style="background-color: var(--bg-primary); border: 1px solid var(--border-color); padding: 1.5rem; border-radius: 8px; text-align: left; margin-bottom: 2rem;">
+        <h4 style="font-size: 1.1rem; margin-bottom: 0.5rem; color: var(--text-primary);">"{{ group.doubt }}"</h4>
+        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; margin-top: 1rem; font-size: 0.9rem; color: var(--text-secondary);">
+            <div><i class="fa-solid fa-users text-primary"></i> Space: <strong>{{ group.current_students }} / {{ group.max_students }}</strong></div>
+            <div><i class="fa-solid fa-coins text-secondary"></i> Cost: <strong>{{ group.price_per_student }} pts</strong></div>
+            <div><i class="fa-solid fa-book-open text-accent"></i> Subject: <strong>{{ group.subject }}</strong></div>
+            <div><i class="fa-solid fa-school"></i> Board: <strong>{{ group.board }}</strong></div>
+        </div>
+    </div>
+
+    <!-- Join Action Buttons -->
+    <div style="display: flex; gap: 1rem;">
+        <a href="{{ url_for('student.dashboard') }}" class="btn-secondary" style="flex: 1; justify-content: center; text-align: center;">
+            {{ _('Decline') }}
+        </a>
+        <form method="POST" action="{{ url_for('groups.join_group', group_id=group.id) }}" style="flex: 1.5; width: 100%;">
+            <button type="submit" class="btn-primary" style="width: 100%; justify-content: center; background-color: var(--secondary-color); border-color: var(--secondary-color); box-shadow: none;">
+                Accept & Join Group <i class="fa-solid fa-check"></i>
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}

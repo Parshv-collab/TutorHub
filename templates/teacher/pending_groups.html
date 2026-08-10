@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+
+{% block title %}Pending Group Classes - TutorHub{% endblock %}
+
+{% block content %}
+<div class="dashboard-header animate-fade-in" style="margin-bottom: 3rem;">
+    <div>
+        <p class="badge badge-success"><i class="fa-solid fa-chalkboard-user"></i> GROUP REQUESTS</p>
+        <h1 style="margin-top: 0.5rem; font-size: 2.25rem;">Pending Group Requests</h1>
+        <p style="color: var(--text-secondary); margin-top: 0.25rem;">Accept or reject private group study sessions submitted by student teams.</p>
+    </div>
+</div>
+
+<div class="glass-card animate-fade-in">
+    <h2 style="font-size: 1.5rem; margin-bottom: 0.5rem;"><i class="fa-solid fa-hourglass-half text-warning"></i> Requests Awaiting Approval</h2>
+    <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 2rem;">Confirm your schedule alignment and click accept to book and receive student points.</p>
+
+    {% if groups %}
+        <div class="table-responsive">
+            <table class="custom-table">
+                <thead>
+                    <tr>
+                        <th>Group Doubt / Description</th>
+                        <th>Created By</th>
+                        <th>Date & Time Slot</th>
+                        <th>Class Size</th>
+                        <th>Charges per Student</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for group in groups %}
+                        <tr>
+                            <td>
+                                <strong>"{{ group.doubt }}"</strong><br>
+                                <span style="font-size: 0.8rem; color: var(--text-secondary);">Board: {{ group.board }} | Subject: {{ group.subject }}</span>
+                            </td>
+                            <td><strong>{{ group.creator_name }}</strong></td>
+                            <td>
+                                <strong>{{ group.scheduled_date }}</strong> at {{ group.scheduled_time }}
+                            </td>
+                            <td><strong>{{ group.current_students }} / {{ group.max_students }}</strong> students</td>
+                            <td><strong style="color: var(--secondary-color);">{{ group.price_per_student }} pts</strong></td>
+                            <td>
+                                <div style="display: flex; gap: 0.5rem;">
+                                    <form method="POST" action="{{ url_for('groups.accept_group', group_id=group.id) }}">
+                                        <button type="submit" class="btn-primary" style="font-size: 0.8rem; padding: 0.5rem 1rem; border-radius: 8px; background: var(--secondary-color); box-shadow: none;">
+                                            Accept <i class="fa-solid fa-check"></i>
+                                        </button>
+                                    </form>
+                                    <form method="POST" action="{{ url_for('groups.reject_group', group_id=group.id) }}">
+                                        <button type="submit" class="btn-secondary" style="font-size: 0.8rem; padding: 0.5rem 1rem; border-radius: 8px; color: var(--danger-color); border-color: var(--danger-color);">
+                                            Reject <i class="fa-solid fa-ban"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div style="text-align: center; padding: 3rem 0; color: var(--text-secondary);">
+            <i class="fa-solid fa-check-double" style="font-size: 2.5rem; margin-bottom: 1rem; color: var(--border-color);"></i>
+            <p>You have no pending group class requests at this time.</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

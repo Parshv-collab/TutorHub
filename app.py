@@ -46,6 +46,7 @@ def create_app():
     from routes.ngo import ngo_bp
     from routes.settings import settings_bp
     from routes.profile import profile_bp
+    from routes.groups import groups_bp
 
     app.register_blueprint(auth_bp, url_prefix="/auth")
     app.register_blueprint(student_bp, url_prefix="/student")
@@ -56,6 +57,7 @@ def create_app():
     app.register_blueprint(ngo_bp, url_prefix="/ngo")
     app.register_blueprint(settings_bp, url_prefix="/settings")
     app.register_blueprint(profile_bp, url_prefix="/profile")
+    app.register_blueprint(groups_bp)
 
     # Multi-language & Multi-currency support helpers
     def get_user_currency():
@@ -204,6 +206,26 @@ def create_app():
 
 app = create_app()
 socketio = SocketIO(app)
+
+def start_calendar_sync_bg():
+    import threading
+    import time
+    from services.calendar import sync_all_teachers_google_calendar
+
+    def run_sync():
+        time.sleep(10) # Initial sleep
+        while True:
+            try:
+                with app.app_context():
+                    sync_all_teachers_google_calendar()
+            except Exception as e:
+                print(f"Error in calendar sync thread: {e}")
+            time.sleep(1800) # 30 minutes
+
+    thread = threading.Thread(target=run_sync, daemon=True)
+    thread.start()
+
+start_calendar_sync_bg()
 
 if __name__ == "__main__":
     socketio.run(app, debug=True, host="0.0.0.0", port=5000)

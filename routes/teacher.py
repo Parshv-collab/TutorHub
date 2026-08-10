@@ -55,6 +55,20 @@ def dashboard():
     completed_classes_count = db.classes.count_documents({"teacher_id": ObjectId(teacher.id), "status": "completed"})
     active_bookings_count = db.bookings.count_documents({"teacher_id": ObjectId(teacher.id), "status": "confirmed"})
 
+    # Fetch pending group requests
+    from models.group import GroupModel
+    groups_cursor = db.groups.find({
+        "teacher_id": ObjectId(teacher.id),
+        "status": "scheduled"
+    }).sort("updated_at", -1)
+
+    pending_groups_list = []
+    for g in groups_cursor:
+        g_model = GroupModel(g)
+        creator = User.get_by_id(g_model.created_by)
+        g_model.creator_name = creator.profile.get("name") or creator.username if creator else "Student"
+        pending_groups_list.append(g_model)
+
     from models.notification import Notification
     announcements = Notification.get_announcements_for_user("teacher")
 
@@ -65,7 +79,8 @@ def dashboard():
         created_classes_count=created_classes_count,
         completed_classes_count=completed_classes_count,
         active_bookings_count=active_bookings_count,
-        announcements=announcements
+        announcements=announcements,
+        pending_groups=pending_groups_list
     )
 
 @teacher_bp.route("/manage-classes", methods=["GET", "POST"])
