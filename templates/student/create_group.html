@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+
+{% block title %}Create Group - TutorHub{% endblock %}
+
+{% block content %}
+<div class="auth-container glass-card" style="max-width: 650px; margin: 2rem auto;" class="animate-fade-in">
+    <div class="auth-header" style="text-align: center; margin-bottom: 2rem;">
+        <p class="badge badge-primary"><i class="fa-solid fa-users"></i> {{ _('GROUP CLASSES') }}</p>
+        <h1 style="margin-top: 0.5rem; font-size: 1.85rem;">{{ _('Create Private Study Group') }}</h1>
+        <p style="color: var(--text-secondary);">{{ _('Enter your topic/doubts, set student limits and invite peers') }}</p>
+    </div>
+
+    <form method="POST" action="{{ url_for('groups.create_group') }}">
+        <div class="form-group">
+            <label for="doubt">{{ _('Doubt / Topic Description *') }}</label>
+            <textarea id="doubt" name="doubt" class="form-control" rows="4" placeholder="{{ _('E.g., We need help preparing for CBSE Grade 10 Calculus and Integration basics.') }}" required></textarea>
+        </div>
+
+        <div class="form-group">
+            <label for="max_students">{{ _('Number of Students in Group (including yourself) *') }}</label>
+            <input type="number" id="max_students" name="max_students" class="form-control" value="3" min="2" max="10" required onchange="updateEstimatedPrice()">
+            <small style="color: var(--text-secondary); margin-top: 0.35rem; display: block;">
+                Min: 2, Max: 10. The platform cost (5 points for group sessions) is divided equally among members.
+            </small>
+        </div>
+
+        <div style="background-color: var(--bg-primary); padding: 1rem; border-radius: var(--border-radius-md); border-left: 4px solid var(--primary-color); margin-bottom: 1.5rem; font-size: 0.9rem;">
+            <span style="font-weight: 700;">{{ _('Estimated price per student') }}:</span>
+            <span id="price-estimate" style="color: var(--secondary-color); font-weight: 800; font-size: 1.05rem;">1.7 pts (₹1.7)</span>
+        </div>
+
+        <div class="form-group">
+            <label for="board">{{ _('Target Academic Board') }}</label>
+            <select id="board" name="board" class="form-control" required>
+                <option value="CBSE">CBSE</option>
+                <option value="ICSE">ICSE</option>
+                <option value="State">State</option>
+                <option value="Other">Other</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="teacher_id">{{ _('Pre-select Teacher (Optional)') }}</label>
+            <select id="teacher_id" name="teacher_id" class="form-control">
+                <option value="">-- Let me select later --</option>
+                {% for t in teachers %}
+                    <option value="{{ t.id }}">{{ t.name }} ({{ t.qualification }})</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div style="margin-top: 2rem; display: flex; gap: 1rem;">
+            <a href="{{ url_for('groups.my_groups') }}" class="btn-secondary" style="flex: 1; justify-content: center; text-align: center;">
+                {{ _('Cancel') }}
+            </a>
+            <button type="submit" class="btn-primary" style="flex: 2; justify-content: center;">
+                {{ _('Create Group & Generate Invite') }} <i class="fa-solid fa-arrow-right"></i>
+            </button>
+        </div>
+    </form>
+</div>
+
+<script>
+function updateEstimatedPrice() {
+    const maxStudents = parseInt(document.getElementById("max_students").value) || 3;
+    const totalCost = 5.0; // Config.GROUP_COST
+    const perStudent = (totalCost / maxStudents).toFixed(1);
+    document.getElementById("price-estimate").innerText = perStudent + " pts (₹" + perStudent + ")";
+}
+</script>
+{% endblock %}

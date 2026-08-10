@@ -35,6 +35,11 @@
                 </a>
             </li>
             <li>
+                <a href="{{ url_for('admin.groups') }}" class="sidebar-link {% if request.endpoint == 'admin.groups' %}active{% endif %}" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; border-radius: var(--border-radius-sm); font-weight: 600; font-size: 0.95rem; color: var(--text-primary); transition: var(--transition-smooth);">
+                     👥 Groups
+                </a>
+            </li>
+            <li>
                 <a href="{{ url_for('admin.analytics') }}" class="sidebar-link {% if request.endpoint == 'admin.analytics' %}active{% endif %}" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; border-radius: var(--border-radius-sm); font-weight: 600; font-size: 0.95rem; color: var(--text-primary); transition: var(--transition-smooth);">
                      💰 Analytics
                 </a>

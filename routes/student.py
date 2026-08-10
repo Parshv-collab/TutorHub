@@ -157,6 +157,13 @@ def dashboard():
             ac_copy["rec_reason"] = rec_reason
             recommendations.append(ac_copy)
 
+    # Fetch student's groups
+    from models.group import GroupModel
+    groups_cursor = db.groups.find({
+        "students": ObjectId(current_user.id)
+    }).sort("created_at", -1)
+    my_groups_list = [GroupModel(g) for g in groups_cursor]
+
     from models.notification import Notification
     announcements = Notification.get_announcements_for_user("student")
 
@@ -170,7 +177,8 @@ def dashboard():
         points_away=points_away,
         progress_percent=progress_percent,
         current_user=current_user,
-        announcements=announcements
+        announcements=announcements,
+        groups=my_groups_list
     )
 
 @student_bp.route("/book/<class_id>", methods=["GET", "POST"])
@@ -192,12 +200,27 @@ def book_class(class_id):
 
     if request.method == "POST":
         query = request.form.get("query", "").strip()
-        photo_url = request.form.get("photo_url", "").strip()
         request_id = request.form.get("request_id", "").strip()
 
         if not query:
             flash("Please enter a query or topic description.", "danger")
             return render_template("student/book_class.html", cls=cls, teacher_name=teacher_name, request_id=request_id or generate_request_id())
+
+        # Handle file upload from device
+        import os
+        from werkzeug.utils import secure_filename
+        photo_url = ""
+        photo_file = request.files.get("photo")
+        if photo_file and photo_file.filename:
+            try:
+                upload_dir = os.path.join(current_app.root_path, "static", "uploads")
+                os.makedirs(upload_dir, exist_ok=True)
+                filename = secure_filename(photo_file.filename)
+                filename = f"{int(datetime.datetime.now().timestamp())}_{filename}"
+                photo_file.save(os.path.join(upload_dir, filename))
+                photo_url = f"/static/uploads/{filename}"
+            except Exception as e:
+                print(f"Error saving uploaded photo: {e}")
 
         # Prevent double-booking / idempotency check
         if request_id:

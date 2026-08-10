@@ -87,3 +87,88 @@ def sync_booking_to_google_calendar(booking, cls, student, teacher_user):
     except Exception as e:
         print(f"Failed to sync Google Calendar event: {e}")
         return None
+
+def sync_teacher_calendar_slots(teacher_id):
+    """
+    Syncs available class slots from Google Calendar to database 'classes' collection.
+    Only events with 'classes' in their name/summary are treated as bookable slots.
+    """
+    from models import get_db
+    from models.user import User
+    from models.teacher import Teacher
+    from models.class_model import ClassModel
+    from bson import ObjectId
+
+    db = get_db()
+    teacher = Teacher.get_by_id(teacher_id)
+    if not teacher:
+        return
+
+    teacher_user = User.get_by_id(teacher.user_id)
+    if not teacher_user or not teacher_user.google_tokens:
+        return
+
+    try:
+        creds = Credentials.from_authorized_user_info(teacher_user.google_tokens, SCOPES)
+        service = build('calendar', 'v3', credentials=creds)
+
+        now = datetime.datetime.now(datetime.timezone.utc).isoformat()
+        events_result = service.events().list(
+            calendarId='primary',
+            timeMin=now,
+            singleEvents=True,
+            orderBy='startTime'
+        ).execute()
+        events = events_result.get('items', [])
+
+        for event in events:
+            summary = event.get('summary', '')
+            if 'classes' in summary.lower():
+                start = event.get('start', {}).get('dateTime') or event.get('start', {}).get('date')
+                if start and 'T' in start:
+                    # Parse start datetime
+                    # format can be e.g., "2026-12-15T09:30:00+05:30" or "2026-12-15T09:30:00Z"
+                    # replace Z with +00:00 to support Python fromisoformat
+                    if start.endswith('Z'):
+                        start = start[:-1] + '+00:00'
+                    dt = datetime.datetime.fromisoformat(start)
+                    date_str = dt.strftime("%Y-%m-%d")
+                    time_str = dt.strftime("%H:%M")
+
+                    # Check if ClassModel already exists for this teacher, date, and time
+                    existing = db.classes.find_one({
+                        "teacher_id": ObjectId(teacher.id),
+                        "date": date_str,
+                        "time": time_str
+                    })
+                    if not existing:
+                        # Auto-create ClassModel as available slot
+                        ClassModel.create_class(
+                            teacher_id=teacher.id,
+                            date=date_str,
+                            time=time_str,
+                            class_type="1-on-1", # default to 1-on-1
+                            board="CBSE", # default
+                            max_students=1,
+                            subject="Math",
+                            points_required=10
+                        )
+                        print(f"Auto-created bookable class from Google Calendar: {date_str} {time_str}")
+
+        # Update last_sync
+        db.teachers.update_one(
+            {"_id": ObjectId(teacher.id)},
+            {"$set": {"last_sync": datetime.datetime.now(datetime.timezone.utc)}}
+        )
+    except Exception as e:
+        print(f"Failed to sync Google Calendar slots for teacher {teacher_id}: {e}")
+
+def sync_all_teachers_google_calendar():
+    """
+    Syncs calendar slots for all connected teachers.
+    """
+    from models import get_db
+    db = get_db()
+    teachers_cursor = db.teachers.find({"google_calendar_connected": True})
+    for t in teachers_cursor:
+        sync_teacher_calendar_slots(str(t["_id"]))

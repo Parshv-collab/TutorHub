@@ -24,6 +24,10 @@ def connect():
 @calendar_bp.route("/oauth2callback")
 @login_required
 def oauth2callback():
+    import datetime
+    from models import get_db
+    from bson import ObjectId
+
     state = session.get('oauth_state')
     flow = get_google_flow(state=state)
 
@@ -40,9 +44,21 @@ def oauth2callback():
         'scopes': credentials.scopes
     }
 
-    student_user = User.get_by_id(current_user.id)
-    if student_user:
-        student_user.save_google_tokens(tokens)
+    teacher_user = User.get_by_id(current_user.id)
+    if teacher_user:
+        teacher_user.save_google_tokens(tokens)
+
+    # Save specific fields to teachers collection
+    db = get_db()
+    db.teachers.update_one(
+        {"user_id": ObjectId(current_user.id)},
+        {"$set": {
+            "google_calendar_connected": True,
+            "google_refresh_token": credentials.refresh_token,
+            "google_calendar_id": "primary",
+            "last_sync": datetime.datetime.now(datetime.timezone.utc)
+        }}
+    )
 
     flash("Google Calendar connected successfully!", "success")
     return redirect(url_for("teacher.dashboard"))

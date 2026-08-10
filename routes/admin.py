@@ -730,6 +730,59 @@ def send_announcement():
 # 5. SYSTEM SETTINGS
 # ==========================================
 
+@admin_bp.route("/groups")
+@login_required
+@admin_required
+def groups():
+    db = get_db()
+    groups_cursor = db.groups.find({}).sort("created_at", -1)
+    groups_list = []
+    for g in groups_cursor:
+        from models.group import GroupModel
+        g_model = GroupModel(g)
+        creator = User.get_by_id(g_model.created_by)
+        g_model.creator_name = creator.profile.get("name") or creator.username if creator else "Student"
+
+        # Teacher info if assigned
+        g_model.teacher_name = "Unassigned"
+        if g_model.teacher_id:
+            teacher = Teacher.get_by_id(g_model.teacher_id)
+            if teacher:
+                t_usr = User.get_by_id(teacher.user_id)
+                g_model.teacher_name = t_usr.profile.get("name") or t_usr.username if t_usr else "Teacher"
+
+        groups_list.append(g_model)
+    return render_template("admin/groups.html", groups=groups_list)
+
+@admin_bp.route("/groups/<group_id>/cancel", methods=["POST"])
+@login_required
+@admin_required
+def cancel_group(group_id):
+    db = get_db()
+    db.groups.update_one(
+        {"_id": ObjectId(group_id)},
+        {"$set": {
+            "status": "cancelled",
+            "updated_at": datetime.datetime.now(datetime.timezone.utc)
+        }}
+    )
+
+    # Notify all members of cancellation
+    from models.group import GroupModel
+    group = GroupModel.get_by_id(group_id)
+    if group:
+        from models.group_notification import GroupNotification
+        for sid in group.students:
+            GroupNotification.create_notification(
+                group_id=group.id,
+                user_id=sid,
+                type_str="teacher_rejected",
+                message="Your group study class has been cancelled by an administrator."
+            )
+
+    flash("Group class was successfully cancelled by administrator.", "success")
+    return redirect(url_for("admin.groups"))
+
 @admin_bp.route("/settings", methods=["GET", "POST"])
 @login_required
 @admin_required

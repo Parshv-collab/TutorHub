@@ -1,0 +1,167 @@
+{% extends 'base.html' %}
+
+{% block title %}Group Details - TutorHub{% endblock %}
+
+{% block content %}
+<div class="dashboard-header animate-fade-in" style="margin-bottom: 2.5rem;">
+    <div>
+        <p class="badge badge-primary"><i class="fa-solid fa-users"></i> GROUP CLASS DETAILS</p>
+        <h1 style="margin-top: 0.75rem; font-size: 2rem; font-weight: 800; font-family: 'Google Sans', sans-serif;">Doubt: "{{ group.doubt }}"</h1>
+        <p style="color: var(--text-secondary); margin-top: 0.5rem; font-size: 1.05rem;">
+            Academic Board: <strong>{{ group.board }}</strong> | Status: <strong style="text-transform: uppercase; color: var(--primary-color);">{{ group.status }}</strong>
+        </p>
+    </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 2fr 1fr; gap: 2.5rem;" class="responsive-dashboard-grid animate-fade-in">
+
+    <!-- Main Section: Details, Members & Scheduling -->
+    <div style="display: flex; flex-direction: column; gap: 2rem;">
+
+        <!-- Group Overview Card -->
+        <div class="glass-card" style="padding: 2rem;">
+            <h3 style="font-size: 1.35rem; margin-bottom: 1.5rem; font-weight: 700;"><i class="fa-solid fa-circle-info text-primary"></i> Group Overview</h3>
+            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem;">
+                <div>
+                    <span style="color: var(--text-secondary); font-size: 0.85rem; display: block; font-weight: 600;">MAX CAPACITY</span>
+                    <strong style="font-size: 1.15rem;">{{ group.max_students }} Students</strong>
+                </div>
+                <div>
+                    <span style="color: var(--text-secondary); font-size: 0.85rem; display: block; font-weight: 600;">CURRENT ENROLLMENT</span>
+                    <strong style="font-size: 1.15rem;">{{ group.current_students }} Joined</strong>
+                </div>
+                <div>
+                    <span style="color: var(--text-secondary); font-size: 0.85rem; display: block; font-weight: 600;">CHARGE PER STUDENT</span>
+                    <strong style="font-size: 1.25rem; color: var(--secondary-color);">{{ group.price_per_student }} pts</strong>
+                </div>
+                <div>
+                    <span style="color: var(--text-secondary); font-size: 0.85rem; display: block; font-weight: 600;">ASSIGNED INSTRUCTOR</span>
+                    <strong style="font-size: 1.15rem;">{{ teacher_name or 'Unassigned' }}</strong>
+                </div>
+            </div>
+
+            <!-- Group Management Buttons -->
+            <div style="border-top: 1px solid var(--border-color); margin-top: 2rem; padding-top: 1.5rem; display: flex; gap: 1rem;">
+                {% if current_user.id in group.students %}
+                    {% if current_user.id == group.created_by %}
+                        <span class="badge badge-warning" style="align-self: center;"><i class="fa-solid fa-crown"></i> Group Owner</span>
+                    {% else %}
+                        <form method="POST" action="{{ url_for('groups.leave_group', group_id=group.id) }}">
+                            <button type="submit" class="btn-secondary" style="color: var(--danger-color); border-color: var(--danger-color);">
+                                <i class="fa-solid fa-arrow-right-from-bracket"></i> Leave Group
+                            </button>
+                        </form>
+                    {% endif %}
+                {% else %}
+                    {% if group.status == 'open' %}
+                        <form method="POST" action="{{ url_for('groups.join_group', group_id=group.id) }}">
+                            <button type="submit" class="btn-primary">
+                                <i class="fa-solid fa-user-plus"></i> Join Group
+                            </button>
+                        </form>
+                    {% endif %}
+                {% endif %}
+
+                <a href="{{ url_for('groups.get_invite', group_id=group.id) }}" class="btn-secondary">
+                    <i class="fa-solid fa-share-nodes"></i> Share Invite Link
+                </a>
+            </div>
+        </div>
+
+        <!-- Schedule Class Card (Group Creator Only) -->
+        {% if current_user.id == group.created_by %}
+            <div class="glass-card" style="padding: 2rem; border-left: 5px solid var(--accent-color);">
+                <h3 style="font-size: 1.35rem; margin-bottom: 0.5rem; font-weight: 700;"><i class="fa-solid fa-clock text-accent"></i> Schedule Your Class</h3>
+                <p style="color: var(--text-secondary); font-size: 0.92rem; margin-bottom: 1.5rem;">
+                    Once the group is full ({{ group.current_students }} / {{ group.max_students }} registered), choose a date, time slot, and assigned teacher to submit the session.
+                </p>
+
+                {% if group.status == 'full' or group.status == 'open' %}
+                    <form method="POST" action="{{ url_for('groups.schedule_group', group_id=group.id) }}">
+                        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; align-items: end;">
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label for="date">Class Date</label>
+                                <input type="date" id="date" name="date" class="form-control" required min="2026-01-01">
+                            </div>
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label for="time">Start Time</label>
+                                <input type="time" id="time" name="time" class="form-control" required>
+                            </div>
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label for="teacher_id">Instructor</label>
+                                <select id="teacher_id" name="teacher_id" class="form-control" required>
+                                    <option value="">-- Choose Instructor --</option>
+                                    {% for t in teachers %}
+                                        <option value="{{ t.id }}" {% if group.teacher_id == t.id %}selected{% endif %}>{{ t.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn-primary" style="margin-top: 1.5rem; width: 100%; justify-content: center; background-color: var(--accent-color); border-color: var(--accent-color); box-shadow: none;">
+                            Submit Request to Teacher <i class="fa-solid fa-paper-plane"></i>
+                        </button>
+                    </form>
+                {% else %}
+                    <div style="background-color: var(--bg-primary); padding: 1rem; border-radius: 8px; font-size: 0.9rem; text-align: center; color: var(--text-secondary);">
+                        {% if group.status == 'scheduled' %}
+                            <i class="fa-solid fa-spinner fa-spin"></i> Currently scheduled for <strong>{{ group.scheduled_date }} at {{ group.scheduled_time }}</strong>. Awaiting instructor response.
+                        {% else %}
+                            <i class="fa-solid fa-circle-check text-success"></i> Successfully confirmed and booked. Class model is live.
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </div>
+        {% endif %}
+
+        <!-- Members Directory -->
+        <div class="glass-card" style="padding: 2rem;">
+            <h3 style="font-size: 1.35rem; margin-bottom: 1.5rem; font-weight: 700;"><i class="fa-solid fa-users-rectangle text-secondary"></i> Group Members</h3>
+            <div style="display: flex; flex-direction: column; gap: 1rem;">
+                {% for m in members %}
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 1rem; background-color: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 8px;">
+                        <div>
+                            <strong style="font-size: 1rem; color: var(--text-primary);">{{ m.name }}</strong>
+                            <span style="font-size: 0.8rem; color: var(--text-secondary); margin-left: 0.5rem;">{{ m.email }}</span>
+                        </div>
+                        {% if m.id == group.created_by %}
+                            <span class="badge badge-warning" style="font-size: 0.75rem;"><i class="fa-solid fa-crown"></i> Creator</span>
+                        {% else %}
+                            <span class="badge badge-primary" style="font-size: 0.75rem;">Member</span>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Sidebar: Group Notification Feed -->
+    <div style="display: flex; flex-direction: column; gap: 2rem;">
+        <div class="glass-card" style="padding: 1.5rem; max-height: 500px; overflow-y: auto;">
+            <h3 style="font-size: 1.15rem; margin-bottom: 1.25rem; font-weight: 700;"><i class="fa-solid fa-bell text-accent"></i> Notifications Feed</h3>
+            {% if notifications %}
+                <div style="display: flex; flex-direction: column; gap: 1rem;">
+                    {% for n in notifications %}
+                        <div style="padding: 0.75rem 1rem; background-color: var(--bg-secondary); border-left: 3px solid var(--primary-color); border-radius: 4px; font-size: 0.85rem;">
+                            <p style="margin: 0; color: var(--text-primary);">{{ n.message }}</p>
+                            <span style="font-size: 0.7rem; color: var(--text-secondary); font-weight: 600;">{{ n.created_at.strftime('%Y-%m-%d %H:%M') if n.created_at else 'N/A' }}</span>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p style="color: var(--text-secondary); text-align: center; font-size: 0.85rem; padding: 2rem 0;">No new group alerts.</p>
+            {% endif %}
+        </div>
+    </div>
+
+</div>
+
+<style>
+@media (max-width: 768px) {
+    .responsive-dashboard-grid {
+        grid-template-columns: 1fr !important;
+        gap: 2rem !important;
+    }
+}
+</style>
+{% endblock %}

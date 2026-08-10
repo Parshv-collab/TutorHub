@@ -10,6 +10,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <!-- FontAwesome for Premium Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Razorpay Checkout Script -->
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
     <!-- Custom Style -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
@@ -41,7 +43,7 @@
                         <a href="{{ url_for('payment.buy_points') }}" class="nav-btn points-pill"><i class="fa-solid fa-wallet"></i> {{ current_user.wallet.points }} {{ _('pts') }}</a>
                     {% elif current_user.role == 'teacher' %}
                         <a href="{{ url_for('teacher.dashboard') }}" class="nav-btn"><i class="fa-solid fa-table-columns"></i> {{ _('Dashboard') }}</a>
-                        <a href="{{ url_for('teacher.manage_classes') }}" class="nav-btn"><i class="fa-solid fa-chalkboard-user"></i> {{ _('Manage Classes') }}</a>
+                        <a href="{{ url_for('teacher.availability') }}" class="nav-btn"><i class="fa-solid fa-clock"></i> {{ _('Manage Availability') }}</a>
                         <a href="{{ url_for('teacher.earnings') }}" class="nav-btn"><i class="fa-solid fa-coins"></i> {{ _('Earnings') }}</a>
                     {% elif current_user.role == 'admin' %}
                         <a href="{{ url_for('admin.dashboard') }}" class="nav-btn"><i class="fa-solid fa-gauge"></i> {{ _('Admin Panel') }}</a>

@@ -117,6 +117,52 @@
 </div>
 {% endif %}
 
+<!-- Private Doubt Groups Section -->
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.75rem; margin-top: 3.5rem;">
+    <h2 style="font-size: 1.85rem; font-weight: 800; margin: 0;"><i class="fa-solid fa-users text-primary" style="margin-right: 0.5rem;"></i> My Doubt Groups</h2>
+    <div style="display: flex; gap: 0.75rem;">
+        <a href="{{ url_for('groups.my_groups') }}" class="btn-secondary" style="padding: 0.6rem 1.2rem; font-size: 0.9rem; border-radius: var(--border-radius-pill);">
+            View All Groups
+        </a>
+        <a href="{{ url_for('groups.create_group') }}" class="btn-primary" style="padding: 0.6rem 1.2rem; font-size: 0.9rem; border-radius: var(--border-radius-pill);">
+            <i class="fa-solid fa-plus"></i> Create Group
+        </a>
+    </div>
+</div>
+
+{% if groups %}
+    <div class="grid-container" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 2rem; margin-bottom: 4rem;">
+        {% for group in groups[:3] %}
+            <div class="glass-card" style="padding: 2rem; display: flex; flex-direction: column; justify-content: space-between; min-height: 260px; margin-bottom: 0;">
+                <div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                        <span class="badge {% if group.status == 'open' %}badge-primary{% elif group.status == 'full' %}badge-warning{% elif group.status == 'scheduled' %}badge-info{% else %}badge-success{% endif %}" style="font-size: 0.75rem;">
+                            {{ group.status | upper }}
+                        </span>
+                        <span style="font-size: 0.8rem; font-weight: 600; color: var(--text-secondary);">
+                            Board: <strong style="color: var(--text-primary);">{{ group.board }}</strong>
+                        </span>
+                    </div>
+                    <h3 style="font-size: 1.25rem; margin-bottom: 0.5rem; font-weight: 800;">"{{ group.doubt }}"</h3>
+                    <div style="font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 1rem; display: flex; flex-direction: column; gap: 0.3rem;">
+                        <div>Members: <strong>{{ group.current_students }} / {{ group.max_students }}</strong></div>
+                        <div>Cost per student: <strong>{{ group.price_per_student }} pts</strong></div>
+                    </div>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-color); padding-top: 1rem; margin-top: auto;">
+                    <a href="{{ url_for('groups.get_invite', group_id=group.id) }}" style="font-size: 0.85rem; color: var(--primary-color); font-weight: 600;"><i class="fa-solid fa-share-nodes"></i> Invite Link</a>
+                    <a href="{{ url_for('groups.view_group', group_id=group.id) }}" class="btn-primary" style="padding: 0.5rem 1rem; font-size: 0.85rem; box-shadow: none;">View Details</a>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="glass-card" style="text-align: center; padding: 3rem; margin-bottom: 4rem;">
+        <p style="color: var(--text-secondary); margin-bottom: 1rem;">You are not in any doubt groups yet. Create or join one to study together and split cost!</p>
+        <a href="{{ url_for('groups.create_group') }}" class="btn-primary" style="display: inline-flex; font-size: 0.88rem;"><i class="fa-solid fa-plus"></i> Create New Group</a>
+    </div>
+{% endif %}
+
 <!-- Available Classes Section -->
 <h2 style="font-size: 1.85rem; margin-bottom: 1.75rem; font-weight: 800;" id="all-sessions"><i class="fa-solid fa-magnifying-glass text-primary" style="margin-right: 0.5rem;"></i> Browse All Available Sessions</h2>
 

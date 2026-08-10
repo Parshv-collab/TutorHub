@@ -496,3 +496,89 @@ def test_translation_disabled():
         assert translate_text("Hello", "es") == "Hello"
     finally:
         Config.ENABLE_TRANSLATION = original_val
+
+def test_group_classes_creation_joining_and_booking():
+    # 1. Create student and teacher profiles
+    student_a = User.create_user("student_a", "student_a@test.com", "pass123", "student", "Student A", "111")
+    student_b = User.create_user("student_b", "student_b@test.com", "pass123", "student", "Student B", "222")
+    teacher_user = User.create_user("group_teacher", "group_teacher@test.com", "pass123", "teacher", "Group Teacher", "333")
+
+    # Fetch teacher profile
+    teacher = Teacher.get_by_user_id(teacher_user.id)
+    assert teacher is not None
+
+    # Load starting points
+    student_a.update_wallet(50)
+    student_b.update_wallet(50)
+
+    # 2. Create Group Class
+    from models.group import GroupModel
+    from services.group import join_group_logic, schedule_group_logic, accept_group_logic, reject_group_logic
+
+    from config import Config
+    group = GroupModel.create_group(
+        doubt="Help with quadratic integration",
+        created_by=student_a.id,
+        max_students=2,
+        subject="Math",
+        board="CBSE"
+    )
+
+    assert group.status == "open"
+    assert group.price_per_student == round(Config.GROUP_COST / 2, 1)
+    assert len(group.students) == 1
+    assert group.students[0] == student_a.id
+
+    # 3. Student B Joins Group
+    success, msg = join_group_logic(group.id, student_b.id)
+    assert success is True
+
+    # Reload group
+    group = GroupModel.get_by_id(group.id)
+    assert group.status == "full"
+    assert len(group.students) == 2
+
+    # 4. Schedule the class
+    success, msg = schedule_group_logic(
+        group_id=group.id,
+        creator_id=student_a.id,
+        date="2026-11-20",
+        time="10:00",
+        teacher_id=teacher.id
+    )
+    assert success is True
+
+    # Reload group
+    group = GroupModel.get_by_id(group.id)
+    assert group.status == "scheduled"
+    assert group.scheduled_date == "2026-11-20"
+    assert group.scheduled_time == "10:00"
+
+    # 5. Teacher accepts the group request
+    success, msg = accept_group_logic(group.id, teacher_user.id)
+    assert success is True
+
+    # Check updated wallet balances
+    reloaded_a = User.get_by_id(student_a.id)
+    reloaded_b = User.get_by_id(student_b.id)
+    assert reloaded_a.wallet["points"] == 50 - group.price_per_student
+    assert reloaded_b.wallet["points"] == 50 - group.price_per_student
+
+    # Check group is marked completed
+    group = GroupModel.get_by_id(group.id)
+    assert group.status == "completed"
+    assert group.teacher_confirmed is True
+    assert group.booked_class_id is not None
+
+    # Verify ClassModel exists and bookings are confirmed
+    db = get_db()
+    cls_doc = db.classes.find_one({"_id": ObjectId(group.booked_class_id)})
+    assert cls_doc is not None
+    assert cls_doc["status"] == "booked"
+    assert cls_doc["current_students"] == 2
+
+    # Verify student bookings are confirmed
+    bookings = list(db.bookings.find({"class_id": ObjectId(group.booked_class_id)}))
+    assert len(bookings) == 2
+    assert any(str(b["student_id"]) == student_a.id for b in bookings)
+    assert any(str(b["student_id"]) == student_b.id for b in bookings)

@@ -56,7 +56,7 @@
     </div>
     {% endif %}
 
-    <form id="booking-form" method="POST" action="{{ url_for('student.book_class', class_id=cls.id) }}">
+    <form id="booking-form" method="POST" action="{{ url_for('student.book_class', class_id=cls.id) }}" enctype="multipart/form-data">
         <!-- Idempotency key to prevent double booking -->
         <input type="hidden" name="request_id" value="{{ request_id }}">
 
@@ -66,8 +66,8 @@
         </div>
 
         <div class="form-group">
-            <label for="photo_url">{{ _('Reference Image/Screenshot URL (Optional)') }}</label>
-            <input type="url" id="photo_url" name="photo_url" class="form-control" placeholder="https://example.com/question-screenshot.png">
+            <label for="photo">{{ _('Upload Reference Image/Screenshot (Optional)') }}</label>
+            <input type="file" id="photo" name="photo" class="form-control" accept="image/*">
         </div>
 
         <div style="margin-top: 2rem; display: flex; gap: 1rem;">
@@ -116,12 +116,88 @@
                         {{ _('Confirm & Deduct') }} <i class="fa-solid fa-check"></i>
                     </button>
                 </div>
+
+                {% if config.ENABLE_DIRECT_RAZORPAY %}
+                <div style="margin-top: 1.5rem; border-top: 1px solid var(--border-color); padding-top: 1.5rem;">
+                    <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.75rem; text-align: left;">Don't have enough points? Pay directly using Razorpay securely:</p>
+                    <button type="button" class="btn-primary" style="width: 100%; justify-content: center; background-color: var(--primary-color);" onclick="payDirectRazorpay()">
+                        Direct Pay with Razorpay <i class="fa-solid fa-credit-card"></i>
+                    </button>
+                </div>
+                {% endif %}
             </div>
         </div>
     </form>
 </div>
 
 <script>
+function payDirectRazorpay() {
+    const queryInput = document.getElementById("query").value.trim();
+    if (!queryInput) {
+        alert("Please describe your queries/topics first.");
+        closeConfirmModal();
+        return;
+    }
+
+    // Call API to create order
+    fetch("{{ url_for('payment.create_direct_order') }}", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            points: "{{ cls.points_required }}"
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        const options = {
+            "key": data.razorpay_key_id,
+            "amount": data.amount * 100, // in paisa
+            "currency": "INR",
+            "name": "{{ config.SITE_NAME }}",
+            "description": "Direct Booking Payment - {{ cls.subject }}",
+            "order_id": data.order_id,
+            "handler": function (response) {
+                // Submit original form to direct class payment callback
+                const form = document.getElementById("booking-form");
+                form.action = "{{ url_for('payment.direct_class_payment') }}";
+
+                const fields = {
+                    "class_id": "{{ cls.id }}",
+                    "razorpay_payment_id": response.razorpay_payment_id,
+                    "razorpay_order_id": response.razorpay_order_id,
+                    "razorpay_signature": response.razorpay_signature,
+                    "amount": data.amount,
+                    "points": "{{ cls.points_required }}"
+                };
+
+                for (const [key, value] of Object.entries(fields)) {
+                    const hiddenField = document.createElement("input");
+                    hiddenField.type = "hidden";
+                    hiddenField.name = key;
+                    hiddenField.value = value;
+                    form.appendChild(hiddenField);
+                }
+
+                form.submit();
+            },
+            "prefill": {
+                "name": "{{ current_user.profile.get('name') or current_user.username }}",
+                "email": "{{ current_user.email }}"
+            },
+            "theme": {
+                "color": "#1A73E8"
+            }
+        };
+        const rzp = new Razorpay(options);
+        rzp.open();
+    })
+    .catch(err => {
+        alert("Razorpay checkout failed. Falling back to Pay with Points option.");
+    });
+}
+
 function showConfirmModal() {
     const queryInput = document.getElementById("query");
     if (!queryInput.value.trim()) {
