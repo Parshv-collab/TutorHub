@@ -3,17 +3,17 @@
 {% block title %}Student Dashboard - TutorHub{% endblock %}
 
 {% block content %}
-<div class="dashboard-header animate-fade-in" style="margin-bottom: 3.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 2rem;">
+<div class="dashboard-header animate-fade-in" style="margin-bottom: 2.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1.5rem;">
     <div>
-        <p class="badge badge-primary" style="padding: 0.5rem 1.2rem; font-size: 0.8rem;"><i class="fa-solid fa-graduation-cap"></i> STUDENT DASHBOARD</p>
-        <h1 style="margin-top: 1rem; font-size: 2.5rem; font-weight: 800; line-height: 1.2;">{{ greeting_text }}</h1>
-        <p style="color: var(--text-secondary); margin-top: 0.5rem; font-size: 1.1rem; margin-bottom: 0;">Empower your education with premium 1-on-1 and group coaching.</p>
+        <p class="badge badge-primary" style="padding: 0.5rem 1.2rem; font-size: 0.8rem; background-color: rgba(26, 115, 232, 0.1); color: var(--primary-color); border: 1px solid rgba(26, 115, 232, 0.2);"><i class="fa-solid fa-graduation-cap"></i> STUDENT DASHBOARD</p>
+        <h1 style="margin-top: 0.75rem; font-size: 2.25rem; font-weight: 700; line-height: 1.2; font-family: 'Google Sans', sans-serif;">{{ greeting_text }}</h1>
+        <p style="color: var(--text-secondary); margin-top: 0.5rem; font-size: 1rem; margin-bottom: 0;">Empower your education with premium 1-on-1 and group coaching.</p>
     </div>
     <div style="display: flex; gap: 1rem; align-items: center;">
-        <a href="{{ url_for('student.my_bookings') }}" class="btn-secondary" style="padding: 0.9rem 1.75rem;">
+        <a href="{{ url_for('student.my_bookings') }}" class="btn-secondary" style="padding: 0.8rem 1.5rem; border-radius: var(--border-radius-pill);">
             <i class="fa-solid fa-calendar-check text-primary"></i> My Bookings
         </a>
-        <a href="{{ url_for('payment.buy_points') }}" class="btn-primary" style="padding: 0.9rem 1.75rem;">
+        <a href="{{ url_for('payment.buy_points') }}" class="btn-primary" style="padding: 0.8rem 1.5rem; border-radius: var(--border-radius-pill);">
             <i class="fa-solid fa-plus"></i> Buy Points
         </a>
     </div>
@@ -40,13 +40,13 @@
 {% endif %}
 
 <!-- Gamified Level Progress Bar -->
-<div class="level-tracker animate-fade-in" style="padding: 2.5rem; margin-bottom: 3.5rem;">
-    <div class="level-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+<div class="level-tracker animate-fade-in" style="padding: 2rem; margin-bottom: 2.5rem; border-radius: var(--border-radius-lg); border: 1px solid var(--border-color); background-color: var(--bg-secondary);">
+    <div class="level-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
         <div>
-            <span style="font-size: 1.25rem; font-weight: 700; color: var(--text-primary);"><i class="fa-solid fa-award text-accent" style="margin-right: 0.5rem;"></i> Level {{ current_level }} Student</span>
-            <span style="font-size: 0.85rem; color: var(--text-secondary); margin-left: 0.5rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">Active Learner</span>
+            <span style="font-size: 1.15rem; font-weight: 600; color: var(--text-primary);"><i class="fa-solid fa-award text-accent" style="margin-right: 0.5rem;"></i> Level {{ current_level }} Student</span>
+            <span style="font-size: 0.8rem; color: var(--text-secondary); margin-left: 0.5rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">Active Learner</span>
         </div>
-        <div style="color: var(--primary-color); font-weight: 700; font-size: 1rem;">
+        <div style="color: var(--primary-color); font-weight: 600; font-size: 0.95rem;">
             {% if points_away > 0 %}
                 You're {{ points_away }} points away from Level {{ next_level }}!
             {% else %}
@@ -60,25 +60,25 @@
 </div>
 
 <!-- Wallet and Stats segment -->
-<div style="display: grid; grid-template-columns: 1fr 2fr; gap: 3rem; margin-bottom: 4rem;" class="responsive-dashboard-grid">
-    <div class="metric-card" style="flex-direction: column; align-items: flex-start; justify-content: space-between; min-height: 180px; padding: 2.5rem;">
-        <p style="color: var(--text-secondary); font-size: 0.85rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 0;">Wallet Balance</p>
-        <h2 style="font-size: 3.25rem; font-weight: 800; color: var(--primary-color); line-height: 1; margin: 0.5rem 0;">
+<div style="display: grid; grid-template-columns: 1fr 2fr; gap: 2.5rem; margin-bottom: 3rem;" class="responsive-dashboard-grid">
+    <div class="metric-card" style="flex-direction: column; align-items: flex-start; justify-content: space-between; min-height: 180px; padding: 2rem; border-radius: var(--border-radius-lg); border: 1px solid var(--border-color);">
+        <p style="color: var(--text-secondary); font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 0;">Wallet Balance</p>
+        <h2 style="font-size: 3rem; font-weight: 700; color: var(--primary-color); line-height: 1; margin: 0.5rem 0; font-family: 'Google Sans', sans-serif;">
             {{ current_user.wallet.points }} <span style="font-size: 1.25rem; color: var(--text-secondary); font-weight: 500;">pts</span>
         </h2>
-        <a href="{{ url_for('payment.buy_points') }}" style="font-size: 0.95rem; font-weight: 700; text-decoration: underline;"><i class="fa-solid fa-credit-card"></i> Top-up points</a>
+        <a href="{{ url_for('payment.buy_points') }}" style="font-size: 0.92rem; font-weight: 600; text-decoration: none; color: var(--primary-color);"><i class="fa-solid fa-credit-card"></i> Top-up points &rarr;</a>
     </div>
 
-    <div class="metric-card" style="font-size: 0.95rem; line-height: 1.8; justify-content: space-between; align-items: center; padding: 2.5rem;">
+    <div class="metric-card" style="font-size: 0.92rem; line-height: 1.7; justify-content: space-between; align-items: center; padding: 2rem; border-radius: var(--border-radius-lg); border: 1px solid var(--border-color);">
         <div>
-            <h4 style="font-size: 1.25rem; margin-bottom: 0.75rem; color: var(--text-primary);"><i class="fa-solid fa-circle-info text-secondary" style="margin-right: 0.5rem;"></i> {{ _('Point Conversion Guide') }}</h4>
-            <ul style="list-style: none; padding-left: 0; color: var(--text-secondary); display: flex; flex-direction: column; gap: 0.5rem;">
+            <h4 style="font-size: 1.15rem; margin-bottom: 0.5rem; color: var(--text-primary); font-weight: 600;"><i class="fa-solid fa-circle-info text-secondary" style="margin-right: 0.5rem;"></i> {{ _('Point Conversion Guide') }}</h4>
+            <ul style="list-style: none; padding-left: 0; color: var(--text-secondary); display: flex; flex-direction: column; gap: 0.4rem;">
                 <li><i class="fa-solid fa-check text-primary" style="margin-right: 0.5rem;"></i> {{ _('1 wallet point is equivalent to') }} <strong>{{ format_price(1, is_points=True) }}</strong> (1:1 {{ _('conversion to INR equivalent') }}).</li>
                 <li><i class="fa-solid fa-check text-primary" style="margin-right: 0.5rem;"></i> {{ _('Flexible session charges are decided directly by class instructors.') }}</li>
                 <li><i class="fa-solid fa-check text-primary" style="margin-right: 0.5rem;"></i> {{ _('Direct secure booking deducts points hold from your wallet.') }}</li>
             </ul>
         </div>
-        <div class="empty-state-img" style="font-size: 3.5rem; color: var(--border-color); padding-right: 1.5rem; opacity: 0.3;">
+        <div class="empty-state-img" style="font-size: 3rem; color: var(--border-color); padding-right: 1rem; opacity: 0.3;">
             <i class="fa-solid fa-wallet"></i>
         </div>
     </div>
