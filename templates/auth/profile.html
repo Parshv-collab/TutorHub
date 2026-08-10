@@ -3,11 +3,18 @@
 {% block title %}My Profile - TutorHub{% endblock %}
 
 {% block content %}
+{% if current_user.role == 'admin' %}
+<div style="max-width: 650px; margin: 0 auto;" class="animate-fade-in">
+    <!-- Center-aligned Profile details for Admin with password change completely hidden -->
+    <div>
+        <div class="glass-card" style="margin-bottom: 0; padding: 3rem;">
+{% else %}
 <div style="max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 3rem;" class="responsive-dashboard-grid animate-fade-in">
 
     <!-- Left Column: Profile details -->
     <div>
         <div class="glass-card" style="margin-bottom: 0;">
+{% endif %}
             <div class="auth-header" style="text-align: center; margin-bottom: 2rem;">
                 <div class="user-avatar" style="width: 72px; height: 72px; font-size: 2rem; margin: 0 auto 1.5rem auto;">
                     {{ (current_user.profile.name or current_user.username)[0].upper() }}
@@ -79,6 +86,7 @@
         </div>
     </div>
 
+    {% if current_user.role != 'admin' %}
     <!-- Right Column: Change password -->
     <div>
         <div class="glass-card" style="margin-bottom: 0;">
@@ -112,6 +120,7 @@
             </form>
         </div>
     </div>
+    {% endif %}
 
 </div>
 
