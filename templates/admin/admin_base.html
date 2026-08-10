@@ -3,6 +3,12 @@
 {% block title %}Admin Panel - TutorHub{% endblock %}
 
 {% block content %}
+<style>
+    /* Expand the container for the admin views to utilize full screen real estate */
+    .content-container, .navbar-container {
+        max-width: 1400px !important;
+    }
+</style>
 <div class="admin-layout" style="display: flex; gap: 2.5rem; align-items: flex-start; min-height: 70vh;">
     <!-- Admin Sidebar -->
     <aside class="admin-sidebar glass-card" style="width: 300px; flex-shrink: 0; padding: 2rem; margin-bottom: 0;">

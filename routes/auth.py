@@ -225,6 +225,10 @@ def profile():
 @auth_bp.route("/change-password", methods=["POST"])
 @login_required
 def change_password():
+    if current_user.role == 'admin':
+        flash("Administrators are prohibited from changing passwords through this form.", "danger")
+        return redirect(url_for("auth.profile"))
+
     old_password = request.form.get("old_password", "")
     new_password = request.form.get("new_password", "")
     confirm_password = request.form.get("confirm_password", "")

@@ -1,53 +1,53 @@
 /* Premium Elegant Apple-meets-Google Spacious Style Guide */
 :root {
-    --primary-color: #0071e3; /* Elegant Apple Blue */
-    --primary-hover: #0077ed;
-    --secondary-color: #34c759; /* Apple Green */
-    --accent-color: #ff9f0a; /* Apple Amber */
-    --bg-primary: #f5f5f7; /* Apple Off-White */
+    --primary-color: #1a73e8; /* Premium Google Blue */
+    --primary-hover: #1557b0;
+    --secondary-color: #34a853; /* Google Green */
+    --accent-color: #fbbc05; /* Google Amber */
+    --bg-primary: #f8f9fa; /* Google Clean Light Gray */
     --bg-secondary: #ffffff;
-    --text-primary: #1d1d1f; /* Apple Charcoal */
-    --text-secondary: #86868b; /* Apple Gray */
-    --border-color: rgba(0, 0, 0, 0.08);
-    --card-shadow: 0 8px 40px rgba(0, 0, 0, 0.03);
-    --card-shadow-hover: 0 16px 50px rgba(0, 0, 0, 0.06);
+    --text-primary: #202124; /* Google Dark Charcoal */
+    --text-secondary: #5f6368; /* Google Gray */
+    --border-color: #dadce0; /* Premium subtle Google border */
+    --card-shadow: 0 1px 3px rgba(60,64,67,0.12), 0 1px 2px rgba(60,64,67,0.24);
+    --card-shadow-hover: 0 4px 6px rgba(60,64,67,0.16), 0 10px 20px rgba(60,64,67,0.12);
     --border-radius-sm: 8px;
     --border-radius-md: 16px;
-    --border-radius-lg: 28px;
+    --border-radius-lg: 24px;
     --border-radius-pill: 9999px;
-    --transition-smooth: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 
-    --danger-color: #ff453a; /* Apple Red */
-    --danger-bg: #fff2f2;
-    --success-bg: #f2faf3;
-    --warning-bg: #fffbf0;
+    --danger-color: #ea4335; /* Google Red */
+    --danger-bg: #fce8e6;
+    --success-bg: #e6f4ea;
+    --warning-bg: #fef7e0;
 }
 
 body.dark-mode {
-    --primary-color: #0a84ff;
-    --primary-hover: #409cff;
-    --secondary-color: #30d158;
-    --accent-color: #ffd60a;
-    --bg-primary: #000000; /* Pure black for modern dark OLED look */
-    --bg-secondary: #161617; /* Dark grayish black */
-    --text-primary: #f5f5f7;
-    --text-secondary: #86868b;
-    --border-color: rgba(255, 255, 255, 0.08);
-    --card-shadow: 0 12px 50px rgba(0, 0, 0, 0.5);
-    --card-shadow-hover: 0 20px 60px rgba(0, 0, 0, 0.7);
+    --primary-color: #8ab4f8; /* Soft material dark blue */
+    --primary-hover: #aecbfa;
+    --secondary-color: #81c995; /* Soft material dark green */
+    --accent-color: #fde293; /* Soft material dark yellow */
+    --bg-primary: #202124; /* Google dark theme core */
+    --bg-secondary: #292a2d; /* Google dark card surface */
+    --text-primary: #e8eaed;
+    --text-secondary: #9aa0a6;
+    --border-color: #3c4043;
+    --card-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+    --card-shadow-hover: 0 8px 30px rgba(0, 0, 0, 0.6);
 
-    --danger-color: #ff453a;
-    --danger-bg: #2d1616;
-    --success-bg: #142416;
-    --warning-bg: #2a2211;
+    --danger-color: #f28b82;
+    --danger-bg: #3c1e1e;
+    --success-bg: #1b3222;
+    --warning-bg: #3c321e;
 }
 
 * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-    transition: background-color 0.4s ease, border-color 0.4s ease, color 0.2s ease, transform 0.3s ease;
+    font-family: "Google Sans", "Product Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    transition: background-color 0.3s ease, border-color 0.3s ease, color 0.2s ease, transform 0.2s ease;
 }
 
 body {
@@ -64,8 +64,8 @@ body {
 
 /* Beautiful spacing & spacious layout elements */
 h1, h2, h3, h4, h5, h6 {
-    font-weight: 700;
-    letter-spacing: -0.035em;
+    font-weight: 600;
+    letter-spacing: -0.02em;
     color: var(--text-primary);
     margin-bottom: 0.75rem;
 }
@@ -317,8 +317,8 @@ body.dark-mode .theme-toggle-btn:hover {
     max-width: 1150px;
     width: 100%;
     margin: 0 auto;
-    padding: 4.5rem 2.5rem; /* Plentiful breathing space */
-    animation: fadeIn 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+    padding: 3rem 2rem; /* Plentiful breathing space but not overly empty */
+    animation: fadeIn 0.4s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 /* Glass Card Overhaul for a Premium Look */
@@ -327,14 +327,15 @@ body.dark-mode .theme-toggle-btn:hover {
     border: 1px solid var(--border-color);
     border-radius: var(--border-radius-lg);
     box-shadow: var(--card-shadow);
-    padding: 3.5rem; /* Beautiful padding around card content */
-    margin-bottom: 3.5rem; /* Generous separation */
+    padding: 2.5rem; /* Beautiful spacious padding around card content */
+    margin-bottom: 2.5rem; /* Generous separation */
     position: relative;
+    transition: var(--transition-smooth);
 }
 
 .glass-card:hover {
     box-shadow: var(--card-shadow-hover);
-    transform: translateY(-2px);
+    transform: translateY(-4px);
 }
 
 /* Spacious Flash Alert Messages */
