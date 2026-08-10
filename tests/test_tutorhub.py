@@ -455,3 +455,44 @@ def test_new_admin_features(client):
     assert Config.SITE_TAGLINE == "Feature dynamic tagline!"
     assert Config.ONE_ON_ONE_COST == 15
     assert Config.GROUP_COST == 8
+
+def test_multi_currency_and_language_support(client):
+    student = User.create_user("stud_reg", "stud_reg@tutor.com", "password123", "student", "Student Regional", "123", "CBSE")
+
+    client.post("/auth/login", data={
+        "email": "stud_reg@tutor.com",
+        "password": "password123"
+    })
+
+    # 1. Access Regional Settings GET
+    resp = client.get("/settings/regional")
+    assert resp.status_code == 200
+
+    # 2. Update preferences POST
+    pref_resp = client.post("/settings/regional", data={
+        "country": "United States",
+        "currency": "USD",
+        "language": "es"
+    }, follow_redirects=True)
+    assert pref_resp.status_code == 200
+    # Since translation is active, the message may be translated to Spanish (e.g. "Configuración regional...")
+    assert b"Regional settings" in pref_resp.data or b"Configuraci" in pref_resp.data or b"exito" in pref_resp.data or b"success" in pref_resp.data
+
+    # Check user document updated
+    db = get_db()
+    user_doc = db.users.find_one({"_id": ObjectId(student.id)})
+    assert user_doc["country"] == "United States"
+    assert user_doc["currency"] == "USD"
+    assert user_doc["language"] == "es"
+
+def test_translation_disabled():
+    from config import Config
+    from services.language import translate_text
+
+    # Temporarily set to False
+    original_val = Config.ENABLE_TRANSLATION
+    Config.ENABLE_TRANSLATION = False
+    try:
+        assert translate_text("Hello", "es") == "Hello"
+    finally:
+        Config.ENABLE_TRANSLATION = original_val

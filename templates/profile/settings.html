@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+
+{% block title %}Regional Settings - TutorHub{% endblock %}
+
+{% block content %}
+<div style="max-width: 650px; margin: 0 auto;" class="animate-fade-in">
+    <div class="glass-card" style="padding: 3.5rem;">
+        <div class="auth-header" style="text-align: center; margin-bottom: 2.5rem;">
+            <div style="font-size: 3rem; color: var(--primary-color); margin-bottom: 1.5rem;">
+                <i class="fa-solid fa-globe"></i>
+            </div>
+            <h1 style="font-size: 2rem; font-weight: 800; letter-spacing: -0.04em;">{{ _('Regional Settings') }}</h1>
+            <p style="color: var(--text-secondary); font-size: 1rem; margin-top: 0.5rem; margin-bottom: 0;">{{ _('Customize your preferred country, currency, and language settings') }}</p>
+        </div>
+
+        <form method="POST" action="{{ url_for('settings.regional') }}">
+            <!-- Country Selector -->
+            <div class="form-group" style="margin-bottom: 2rem;">
+                <label for="country" style="font-weight: 600; font-size: 0.95rem; margin-bottom: 0.75rem; display: block;">{{ _('Select Country') }}</label>
+                <select id="country" name="country" class="form-control" style="width: 100%; padding: 1rem 1.5rem; border-radius: var(--border-radius-md); font-size: 1.02rem;">
+                    {% for name, info in COUNTRY_DATA.items() %}
+                        <option value="{{ name }}" {% if name == current_user.country %}selected{% endif %}>
+                            {{ info.flag }} {{ name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Currency Selector -->
+            <div class="form-group" style="margin-bottom: 2rem;">
+                <label for="currency" style="font-weight: 600; font-size: 0.95rem; margin-bottom: 0.75rem; display: block;">{{ _('Select Currency') }}</label>
+                <select id="currency" name="currency" class="form-control" style="width: 100%; padding: 1rem 1.5rem; border-radius: var(--border-radius-md); font-size: 1.02rem;">
+                    {% for code, info in CURRENCY_DATA.items() %}
+                        <option value="{{ code }}" {% if code == current_user.currency %}selected{% endif %}>
+                            {{ info.symbol }} {{ code }} ({{ info.name }})
+                        </option>
+                    {% endfor %}
+                </select>
+                <p style="color: var(--text-secondary); font-size: 0.85rem; margin-top: 0.5rem; margin-bottom: 0;">{{ _('This defaults to your country currency, but can be manually overridden above') }}</p>
+            </div>
+
+            <!-- Language Selector -->
+            <div class="form-group" style="margin-bottom: 2.5rem;">
+                <label for="language" style="font-weight: 600; font-size: 0.95rem; margin-bottom: 0.75rem; display: block;">{{ _('Select Language') }}</label>
+                <select id="language" name="language" class="form-control" style="width: 100%; padding: 1rem 1.5rem; border-radius: var(--border-radius-md); font-size: 1.02rem;">
+                    {% for code, info in SUPPORTED_LANGUAGES.items() %}
+                        <option value="{{ code }}" {% if code == current_user.language %}selected{% endif %}>
+                            {{ info.native }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div style="display: flex; gap: 1.25rem;">
+                <a href="{{ url_for('auth.profile') }}" class="btn-secondary" style="flex: 1; text-align: center; display: inline-flex; justify-content: center; align-items: center; border-radius: var(--border-radius-pill);">
+                    <i class="fa-solid fa-chevron-left" style="margin-right: 0.5rem;"></i> {{ _('Profile') }}
+                </a>
+                <button type="submit" class="btn-primary" style="flex: 1.5; justify-content: center; border-radius: var(--border-radius-pill);">
+                    {{ _('Save Changes') }} <i class="fa-solid fa-floppy-disk" style="margin-left: 0.5rem;"></i>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+const countryToCurrencyMap = {
+    {% for name, info in COUNTRY_DATA.items() %}
+        "{{ name }}": "{{ info.currency }}",
+    {% endfor %}
+};
+
+// When country is changed, auto-fill currency, but keep manually overridable
+document.getElementById("country").addEventListener("change", function() {
+    const selectedCountry = this.value;
+    const currencyCode = countryToCurrencyMap[selectedCountry];
+    if (currencyCode) {
+        document.getElementById("currency").value = currencyCode;
+    }
+});
+</script>
+{% endblock %}

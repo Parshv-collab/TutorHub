@@ -17,6 +17,9 @@ class User(UserMixin):
         self.created_at = user_data.get("created_at")
         self.google_tokens = user_data.get("google_tokens", None)
         self.is_disabled = user_data.get("is_disabled", False)
+        self.country = user_data.get("country", "India")
+        self.currency = user_data.get("currency", "INR")
+        self.language = user_data.get("language", "en")
 
     @staticmethod
     def get_by_id(user_id):
@@ -46,7 +49,7 @@ class User(UserMixin):
         return None
 
     @staticmethod
-    def create_user(username, email, password, role, name="", phone="", board="Other", qualification="Certified Tutor"):
+    def create_user(username, email, password, role, name="", phone="", board="Other", qualification="Certified Tutor", country="India", currency="INR", language="en"):
         db = get_db()
         password_hash = bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
 
@@ -61,7 +64,10 @@ class User(UserMixin):
             "board": board,
             "created_at": datetime.datetime.now(datetime.timezone.utc),
             "google_tokens": None,
-            "is_disabled": False
+            "is_disabled": False,
+            "country": country,
+            "currency": currency,
+            "language": language
         }
 
         result = db.users.insert_one(user_doc)
@@ -114,3 +120,17 @@ class User(UserMixin):
         )
         self.profile["name"] = name
         self.profile["phone"] = phone
+
+    def update_preferences(self, country, currency, language):
+        db = get_db()
+        db.users.update_one(
+            {"_id": ObjectId(self.id)},
+            {"$set": {
+                "country": country,
+                "currency": currency,
+                "language": language
+            }}
+        )
+        self.country = country
+        self.currency = currency
+        self.language = language

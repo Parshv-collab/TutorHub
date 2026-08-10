@@ -134,6 +134,7 @@ class Config:
     ENABLE_NGO_PORTAL = True
     ENABLE_EMAIL_OTP = True
     ENABLE_DARK_MODE = False
+    ENABLE_TRANSLATION = os.environ.get("ENABLE_TRANSLATION", "True").lower() == "true"
 
     # ============ API KEYS ============
     RAZORPAY_KEY_ID = os.getenv("RAZORPAY_KEY_ID", "rzp_test_tutorhub")
