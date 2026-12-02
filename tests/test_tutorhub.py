@@ -345,3 +345,82 @@ def test_user_disabling_and_restricted_landing_page(client):
     assert login_resp.status_code == 403
     assert b"Access Restricted" in login_resp.data
     assert b"contact admin" in login_resp.data or b"+91-9842" in login_resp.data
+
+def test_razorpay_actual_received_amount(client):
+    # Register student
+    student = User.create_user("stud_rzp", "rzp@tutor.com", "pass123", "student", "Rzp Stud", "123")
+
+    # Login student
+    client.post("/auth/login", data={
+        "email": "rzp@tutor.com",
+        "password": "pass123"
+    })
+
+    # Post to payment-callback simulating a standard points purchase
+    # Under test mode, fetch_payment_details will return standard 2.36% fees
+    # Amount = 1000, points = 100
+    # Expected fee_paise = 1000 * 100 * 0.0236 = 2360 paise = 23.60 Rs
+    # Expected received = 1000 - 23.60 = 976.40
+    resp = client.post("/payment/payment-callback", data={
+        "razorpay_payment_id": "pay_mock_9999",
+        "razorpay_order_id": "order_mock_9999",
+        "razorpay_signature": "mock_sig_12345",
+        "amount": "1000",
+        "points": "100"
+    }, follow_redirects=True)
+
+    assert resp.status_code == 200
+
+    # Verify that the student's wallet got updated
+    db = get_db()
+    usr = db.users.find_one({"_id": ObjectId(student.id)})
+    assert usr["wallet"]["points"] == 100
+
+    # Verify the transaction record
+    tx = db.transactions.find_one({"razorpay_order_id": "order_mock_9999"})
+    assert tx is not None
+    assert tx["amount"] == 1000
+    # Expected rzp received: 1000 - 2.36% = 976.4
+    assert tx["razorpay_received"] == 976.4
+
+def test_admin_full_refund_without_bonus(client):
+    # Create student, teacher and booking
+    student = User.create_user("stud_ref", "ref@tutor.com", "pass123", "student", "Ref Stud", "123")
+    student.update_wallet(100)
+
+    teacher = User.create_user("teach_ref", "teach_ref@tutor.com", "pass123", "teacher", "Teach Ref", "123")
+    teacher_model = Teacher.get_by_user_id(teacher.id)
+
+    cls = ClassModel.create_class(
+        teacher_id=teacher_model.id,
+        date="2026-09-10",
+        time="10:00",
+        class_type="1-on-1",
+        board="CBSE"
+    )
+
+    booking = Booking.create_booking(cls.id, student.id, teacher_model.id, 10)
+
+    # Verify starting wallet
+    assert student.wallet["points"] == 100
+    student.update_wallet(-10) # deduct points for booking
+    assert student.wallet["points"] == 90
+
+    # Initialize / login admin
+    client.post("/auth/login", data={
+        "email": "admin@tutorhub.com",
+        "password": "AdminPass123!"
+    })
+
+    # Perform admin refund post
+    resp = client.post("/admin/refund", data={
+        "booking_id": str(booking.id)
+    }, follow_redirects=True)
+
+    assert resp.status_code == 200
+    assert b"Booking cancelled and points successfully refunded" in resp.data
+
+    # Verify student wallet has exactly 100 points restored (full refund, no bonus)
+    db = get_db()
+    usr = db.users.find_one({"_id": ObjectId(student.id)})
+    assert usr["wallet"]["points"] == 100

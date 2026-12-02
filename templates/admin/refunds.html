@@ -6,8 +6,8 @@
 <div class="dashboard-header animate-fade-in">
     <div>
         <p class="badge badge-warning" style="background-color: var(--danger-bg); color: var(--danger-color); border: 1px solid rgba(217,48,37,0.15);"><i class="fa-solid fa-reply-all"></i> ADMIN REFUNDS</p>
-        <h1 style="margin-top: 0.5rem; font-size: 2rem;">Issue Points Refunds (2% Refund Rule)</h1>
-        <p style="color: var(--text-secondary); margin-top: 0.15rem;">Cancel active schedules and securely return point units + 2% bonus to student wallets instantly.</p>
+        <h1 style="margin-top: 0.5rem; font-size: 2rem;">Issue Points Refunds</h1>
+        <p style="color: var(--text-secondary); margin-top: 0.15rem;">Cancel active schedules and securely return point units to student wallets instantly.</p>
     </div>
 </div>
 
@@ -15,7 +15,7 @@
     <!-- Form to input any known booking ID -->
     <div class="glass-card">
         <h2 style="font-size: 1.4rem; margin-bottom: 0.5rem;"><i class="fa-solid fa-receipt text-primary"></i> Manual Point Return</h2>
-        <p style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 1.5rem;">Input a specific booking token ID to issue an immediate points cancellation + 2% extra credit.</p>
+        <p style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 1.5rem;">Input a specific booking token ID to issue an immediate points cancellation.</p>
         <form method="POST" action="{{ url_for('admin.refund') }}" onsubmit="return confirmRefund('all', this)">
             <div class="form-group">
                 <label for="booking_id">Booking ID / Order Token</label>
@@ -41,7 +41,6 @@
                             <th>Date & Time Slot</th>
                             <th>Class Type</th>
                             <th>Cost</th>
-                            <th>Refund + 2%</th>
                             <th style="text-align: right;">Actions</th>
                         </tr>
                     </thead>
@@ -63,9 +62,6 @@
                                 </td>
                                 <td>
                                     <strong style="color: var(--primary-color);">{{ bk.points_used }} pts</strong>
-                                </td>
-                                <td>
-                                    <strong style="color: var(--secondary-color);">{{ (bk.points_used * 1.02) | round(2) }} pts</strong>
                                 </td>
                                 <td style="text-align: right;">
                                     <form method="POST" action="{{ url_for('admin.refund') }}" onsubmit="return confirmRefund('{{ bk.student_name }}', this)">
@@ -93,7 +89,7 @@
 <script>
 function confirmRefund(studentName, formElement) {
     const target = studentName === 'all' ? 'this manual booking' : 'booking by ' + studentName;
-    const isConfirmed = confirm("⚠️ DOUBLE CONFIRMATION REQUIRED\n\nAre you sure you want to cancel " + target + " and refund points (plus 2% bonus) to the student?\n\nThis action will immediately return points to their wallet and cannot be undone.");
+    const isConfirmed = confirm("⚠️ DOUBLE CONFIRMATION REQUIRED\n\nAre you sure you want to cancel " + target + " and refund full points to the student?\n\nThis action will immediately return points to their wallet and cannot be undone.");
     return isConfirmed;
 }
 </script>

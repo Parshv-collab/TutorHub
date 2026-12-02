@@ -64,3 +64,33 @@ def verify_payment_signature(razorpay_payment_id, razorpay_order_id, razorpay_si
     }
     razorpay_client.utility.verify_payment_signature(params_dict)
     return True
+
+def fetch_payment_details(payment_id, amount_in_rs=None):
+    """
+    Fetches the payment entity details from Razorpay to get the actual amount, fee, and tax.
+    If IS_TEST is active and RAZORPAY_MODE is not live, returns a mock payment structure.
+    """
+    if Config.IS_TEST and getattr(Config, "RAZORPAY_MODE", "test") != "live":
+        # Generate mock payment details with standard fees
+        amount_paise = int(amount_in_rs * 100) if amount_in_rs is not None else 50000
+        # standard 2% + 18% GST (2.36% total)
+        fee_paise = int(amount_paise * 0.0236)
+        tax_paise = int(fee_paise * 18 / 118)
+        return {
+            "id": payment_id,
+            "amount": amount_paise,
+            "fee": fee_paise,
+            "tax": tax_paise,
+            "status": "captured"
+        }
+
+    if razorpay_client is None:
+        raise ConnectionError("Razorpay Client is not initialized.")
+
+    try:
+        # Fetch the actual payment object from Razorpay API
+        payment = razorpay_client.payment.fetch(payment_id)
+        return payment
+    except Exception as e:
+        print(f"Error fetching Razorpay payment details: {e}")
+        raise e

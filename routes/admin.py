@@ -214,8 +214,8 @@ def refund():
             flash("This booking is already cancelled/refunded.", "warning")
             return redirect(url_for("admin.refund"))
 
-        # Refund points to the student wallet with 2% rule
-        refund_points = round(booking.points_used * 1.02, 2)
+        # Refund full points used by the student (the full amount they paid)
+        refund_points = booking.points_used
         student = User.get_by_id(booking.student_id)
         if student:
             student.update_wallet(refund_points)

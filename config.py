@@ -115,6 +115,9 @@ class Config:
     # ============ BUSINESS LOGIC ============
     POINTS_PER_RUPEE = 1  # 1 point = ₹1
 
+    # Razorpay payment fee percentage: NONE (We use actual amount from Razorpay payment entity)
+    RAZORPAY_CUT_PERCENTAGE = None
+
     # Class costs in points
     ONE_ON_ONE_COST = 10
     GROUP_COST = 5

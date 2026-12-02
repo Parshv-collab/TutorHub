@@ -1,0 +1,35 @@
+/home/jules/.pyenv/versions/3.12.13/lib/python3.12/site-packages/engineio/async_drivers/eventlet.py:1: EventletDeprecationWarning:
+Eventlet is deprecated. It is currently being maintained in bugfix mode, and
+we strongly recommend against using it for new projects.
+
+If you are already using Eventlet, we recommend migrating to a different
+framework.  For more detail see
+https://eventlet.readthedocs.io/en/latest/asyncio/migration.html
+
+  from eventlet.green.threading import Event
+ * Restarting with stat
+/home/jules/.pyenv/versions/3.12.13/lib/python3.12/site-packages/engineio/async_drivers/eventlet.py:1: EventletDeprecationWarning:
+Eventlet is deprecated. It is currently being maintained in bugfix mode, and
+we strongly recommend against using it for new projects.
+
+If you are already using Eventlet, we recommend migrating to a different
+framework.  For more detail see
+https://eventlet.readthedocs.io/en/latest/asyncio/migration.html
+
+  from eventlet.green.threading import Event
+ * Debugger is active!
+ * Debugger PIN: 118-483-853
+(67798) wsgi starting up on http://0.0.0.0:5000
+(67798) accepted ('127.0.0.1', 39362)
+127.0.0.1 - - [08/Aug/2026 11:21:44] "GET /auth/login HTTP/1.1" 200 5532 2.403149
+(67798) accepted ('127.0.0.1', 39378)
+127.0.0.1 - - [08/Aug/2026 11:21:44] "GET /static/css/style.css HTTP/1.1" 200 16114 0.006751
+127.0.0.1 - - [08/Aug/2026 11:21:44] "GET /static/js/app.js HTTP/1.1" 200 5334 0.001470
+127.0.0.1 - - [08/Aug/2026 11:21:48] "POST /auth/login HTTP/1.1" 302 670 0.518751
+127.0.0.1 - - [08/Aug/2026 11:21:48] "GET /auth/dashboard HTTP/1.1" 302 405 0.002716
+127.0.0.1 - - [08/Aug/2026 11:21:48] "GET /admin/dashboard HTTP/1.1" 200 8643 0.012494
+127.0.0.1 - - [08/Aug/2026 11:21:48] "GET /static/css/style.css HTTP/1.1" 304 245 0.002654
+127.0.0.1 - - [08/Aug/2026 11:21:48] "GET /static/js/app.js HTTP/1.1" 304 241 0.002437
+127.0.0.1 - - [08/Aug/2026 11:21:49] "GET /admin/refund HTTP/1.1" 200 7329 0.014394
+127.0.0.1 - - [08/Aug/2026 11:21:49] "GET /static/css/style.css HTTP/1.1" 304 245 0.002500
+127.0.0.1 - - [08/Aug/2026 11:21:49] "GET /static/js/app.js HTTP/1.1" 304 241 0.002352
